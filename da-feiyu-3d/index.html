@@ -395,7 +395,9 @@ loader.load(
     say('转一圈看看我的鲸鱼尾巴吧 🐳', 4.5);
   },
   (e) => {
-    const pct = e.total ? Math.round(e.loaded / e.total * 100) : 0;
+    // GitHub Pages serves gzip, so e.total is the compressed size while e.loaded is decompressed
+    const expected = Math.max(e.total || 0, 24565076);
+    const pct = Math.min(99, Math.round(e.loaded / expected * 100));
     loadBar.style.width = pct + '%';
     loadText.textContent = `正在加载蓝鲸女仆 GLB 模型… ${pct}%`;
   },

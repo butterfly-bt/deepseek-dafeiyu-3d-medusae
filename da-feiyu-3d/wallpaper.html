@@ -360,7 +360,9 @@ loader.load('./assets/大肥鱼.glb',
     setTimeout(() => { loaderEl.style.display = 'none'; }, 750);
   },
   (e) => {
-    const pct = e.total ? Math.round(e.loaded / e.total * 100) : 0;
+    // GitHub Pages serves gzip, so e.total is the compressed size while e.loaded is decompressed
+    const expected = Math.max(e.total || 0, 24565076);
+    const pct = Math.min(99, Math.round(e.loaded / expected * 100));
     loadBar.style.width = pct + '%';
     loadText.textContent = `正在载入深海大肥鱼… ${pct}%`;
   },
