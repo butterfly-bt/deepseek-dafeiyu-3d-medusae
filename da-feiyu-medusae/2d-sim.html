@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大肥鱼 · Medusae（Particulate Medusae 重置版）</title>
+<style>
+  :root {
+    --ink: #e8f2ff;
+    --muted: #93add4;
+    --panel: rgba(8, 20, 48, 0.62);
+    --line: rgba(126, 189, 255, 0.24);
+    --accent: #7cc9ff;
+    --glow: rgba(92, 176, 255, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #060d22; color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #stage { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+  .title {
+    position: fixed; top: 22px; left: 26px; z-index: 5; pointer-events: none;
+    text-shadow: 0 2px 18px rgba(4, 12, 36, 0.9);
+  }
+  .title h1 {
+    margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .08em;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .title h1 small {
+    font-size: 11px; font-weight: 500; letter-spacing: .22em;
+    color: var(--accent); opacity: .85;
+  }
+  .title p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; }
+
+  .dock {
+    position: fixed; right: 22px; bottom: 22px; z-index: 6;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .dock-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); font-size: 11.5px; letter-spacing: .06em;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: border-color .2s, background .2s, box-shadow .2s, transform .15s;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: rgba(150, 210, 255, .65); transform: translateY(-1px); }
+  .btn.on {
+    border-color: var(--accent); background: rgba(64, 138, 235, .28);
+    box-shadow: 0 0 16px var(--glow); color: #fff;
+  }
+  .btn kbd {
+    font: inherit; font-size: 9px; color: var(--muted); margin-left: 5px; opacity: .8;
+  }
+
+  .stats {
+    position: fixed; left: 26px; bottom: 22px; z-index: 5;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 14px; min-width: 178px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-size: 11px; color: var(--muted); line-height: 1.7;
+  }
+  .stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats .row { display: flex; justify-content: space-between; gap: 18px; }
+
+  .bubble {
+    position: fixed; z-index: 4; pointer-events: none;
+    max-width: 240px; padding: 10px 14px; border-radius: 18px;
+    background: #f7fbff; color: #17315f;
+    border: 2px solid #4b7fd4; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 28px rgba(10, 34, 88, .35);
+    transform-origin: bottom left;
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 22px; bottom: -11px;
+    width: 14px; height: 14px; background: #f7fbff;
+    border-right: 2px solid #4b7fd4; border-bottom: 2px solid #4b7fd4;
+    transform: rotate(45deg);
+  }
+  .bubble.hide { display: none; }
+
+  .hint {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    z-index: 4; font-size: 11px; color: rgba(200, 224, 255, .55);
+    letter-spacing: .08em; pointer-events: none; text-align: center;
+  }
+
+  .modal-wrap {
+    position: fixed; inset: 0; z-index: 20; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(3, 9, 26, .66); backdrop-filter: blur(6px);
+  }
+  .modal-wrap.show { display: flex; }
+  .modal {
+    width: min(520px, calc(100vw - 36px)); max-height: 82vh; overflow: auto;
+    background: linear-gradient(160deg, #101f46, #09132e);
+    border: 1px solid rgba(130, 190, 255, .32); border-radius: 18px;
+    padding: 24px 26px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+    line-height: 1.75; font-size: 13px; color: #c8dcf8;
+  }
+  .modal h2 { margin: 0 0 4px; color: #fff; font-size: 19px; }
+  .modal h3 { margin: 18px 0 6px; color: var(--accent); font-size: 13px; letter-spacing: .08em; }
+  .modal p { margin: 6px 0; }
+  .modal a { color: #8fd0ff; }
+  .modal .close {
+    float: right; margin-top: -4px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    border-radius: 8px; padding: 3px 10px; font-size: 12px;
+  }
+  .modal ul { margin: 6px 0; padding-left: 18px; }
+  .modal li { margin: 3px 0; }
+  .modal .fine { font-size: 11px; color: #8ea8d0; }
+
+  @media (max-width: 720px) {
+    .title { top: 14px; left: 14px; }
+    .title h1 { font-size: 17px; }
+    .stats { left: 14px; bottom: 14px; padding: 8px 10px; font-size: 10px; min-width: 150px; }
+    .dock { right: 12px; bottom: 14px; }
+    .btn { padding: 6px 9px; font-size: 10.5px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="title">
+  <h1>大肥鱼 <small>DAFEIYU · MEDUSAE</small></h1>
+  <p>软体粒子模拟 · 致敬 particulate-medusae（Ash Weeks / Particulate.js / Three.js）</p>
+</div>
+
+<div id="bubble" class="bubble hide">白饭收下，大肥鱼吃得很香 🍚</div>
+
+<div class="stats">
+  <div class="row"><span>粒子数</span><b id="st-particles">0</b></div>
+  <div class="row"><span>约束数</span><b id="st-constraints">0</b></div>
+  <div class="row"><span>物理耗时</span><b id="st-physics">0.0 ms</b></div>
+  <div class="row"><span>已吃白饭</span><b id="st-rice">0 碗</b></div>
+</div>
+
+<div class="hint">点击戳一戳大肥鱼 · 拖拽搅动水流 · 滚轮调节远近</div>
+
+<div class="dock">
+  <div class="dock-row">
+    <button class="btn on" id="btn-particles">粒子线框<kbd>U</kbd></button>
+    <button class="btn" id="btn-colors">配色<kbd>I</kbd></button>
+    <button class="btn" id="btn-audio">音效<kbd>O</kbd></button>
+  </div>
+  <div class="dock-row">
+    <button class="btn on" id="btn-postfx">光效<kbd>P</kbd></button>
+    <button class="btn on" id="btn-sim">运行模拟<kbd>Space</kbd></button>
+    <button class="btn" id="btn-about">关于</button>
+  </div>
+</div>
+
+<div class="modal-wrap" id="about">
+  <div class="modal">
+    <button class="close" id="btn-close">关闭</button>
+    <h2>大肥鱼 · Medusae</h2>
+    <p>基于 <a href="https://github.com/jpweeks/particulate-medusae" target="_blank" rel="noopener">jpweeks/particulate-medusae</a> 的软体水母模拟重构，把主角替换为网络二创的 DeepSeek「蓝色大肥鱼」Q 版形象。</p>
+    <h3>保留的原作机制</h3>
+    <ul>
+      <li>Verlet 积分粒子系统 + 距离约束松弛（对应 Particulate.js 的 ParticleSystem / DistanceConstraint / PinConstraint）</li>
+      <li>伞盖式节律脉动与推进上浮（对应 Medusae.js 的 ribs / phase / timePhase）</li>
+      <li>点排斥力与点击交互（对应 PointRepulsorForce，戳一下会鼓腮、晃头发、冒气泡）</li>
+      <li>固定步长物理 + 插值渲染（对应 Looper.js）</li>
+      <li>浮尘粒子、辉光/光斑/暗角后处理、WebAudio 环境音、粒子调试视图与色彩切换</li>
+    </ul>
+    <h3>形象来源与非官方声明</h3>
+    <p class="fine">大肥鱼（Whale-chan / 鲸鱼娘 / DeepSeek娘）是网友接力二创的角色，并非 DeepSeek 官方看板娘：原型为 B 站创作者「上善无形」的鲸鱼娘「溟月」（开放二创、需署名），经「ZipZipPipe」加入深蓝白女仆装与 DeepSeek 元素，再由「这个刀子真甜」等创作者推动二头身 Q 版与「爱吃白饭」梗传播。本页为技术致敬与同人演示，不含官方素材。</p>
+    <h3>原作致谢</h3>
+    <p class="fine">Concept, Design &amp; Code: Ash Weeks (milcktoast.com) · Audio Design: JP Arsenault · Physics: Particulate · Graphics: Three.js · 原仓库协议：The Artistic License 2.0。</p>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+ * 大肥鱼 · MEDUSAE  —  a soft-body particulate simulation reimagined
+ * -------------------------------------------------------------------------
+ * Lineage: jpweeks/particulate-medusae (2014, Ash Weeks)
+ *   Medusae.js   -> ribs / skin / tail / tentacles / phase pulse
+ *   Particulate  -> ParticleSystem, DistanceConstraint, PointConstraint,
+ *                   DirectionalForce, PointRepulsorForce, Verlet integration
+ *   Looper.js    -> fixed-step physics + interpolated render
+ *   Dust.js      -> ambient floating particulate field
+ *   MainScene    -> bloom / vignette / lens dirt / pointer repulsor / audio
+ *
+ * This remake keeps the same simulation architecture in 2D and renders the
+ * chibi DeepSeek "大肥鱼" with layered vector graphics on Canvas 2D.
+ * ========================================================================= */
+(function () {
+  'use strict';
+
+  var PI = Math.PI, TAU = PI * 2;
+  var sin = Math.sin, cos = Math.cos, sqrt = Math.sqrt;
+  var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+
+  // -----------------------------------------------------------------------
+  // 1. Particulate-style 2D Verlet physics core
+  // -----------------------------------------------------------------------
+  var PTCL = {};
+
+  PTCL.Point = function (x, y, weight, spring) {
+    this.x = x; this.y = y;
+    this.px = x; this.py = y;
+    this.fx = 0; this.fy = 0;
+    this.weight = weight == null ? 1 : weight;
+    this.spring = spring || 0;       // pull toward anchor (soft pin constraint)
+    this.ax = x; this.ay = y;        // anchor target
+    this.tag = '';
+  };
+  PTCL.Point.prototype.setAnchor = function (x, y) { this.ax = x; this.ay = y; };
+
+  PTCL.DistanceConstraint = function (a, b, min, max, stiffness) {
+    this.a = a; this.b = b;
+    this.min = min; this.max = max;
+    this.stiffness = stiffness == null ? 1 : stiffness;
+  };
+  PTCL.DistanceConstraint.prototype.solve = function () {
+    var a = this.a, b = this.b;
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var d = sqrt(dx * dx + dy * dy) || 0.0001;
+    var target = d < this.min ? this.min : (d > this.max ? this.max : d);
+    if (target === d) return;
+    var diff = (d - target) / d * this.stiffness;
+    var wSum = a.weight + b.weight;
+    if (wSum <= 0) return;
+    var wa = a.weight / wSum, wb = b.weight / wSum;
+    a.x += dx * diff * wa; a.y += dy * diff * wa;
+    b.x -= dx * diff * wb; b.y -= dy * diff * wb;
+  };
+
+  PTCL.PointRepulsorForce = function (x, y, radius, intensity) {
+    this.x = x; this.y = y;
+    this.radius = radius;
+    this.intensity = intensity;
+  };
+  PTCL.PointRepulsorForce.prototype.apply = function (p) {
+    var dx = p.x - this.x, dy = p.y - this.y;
+    var d2 = dx * dx + dy * dy;
+    var r2 = this.radius * this.radius;
+    if (d2 > r2 || d2 < 0.001) return;
+    var d = sqrt(d2);
+    var falloff = (1 - d / this.radius);
+    var force = falloff * falloff * this.intensity;
+    p.fx += (dx / d) * force;
+    p.fy += (dy / d) * force;
+  };
+
+  PTCL.ParticleSystem = function (iterations) {
+    this.points = [];
+    this.constraints = [];
+    this.repulsors = [];
+    this.iterations = iterations || 4;
+    this.gravity = 0.055;
+    this.damping = 0.955;
+    this.current = 0;
+  };
+  PTCL.ParticleSystem.prototype.addPoint = function (x, y, weight, spring, tag) {
+    var p = new PTCL.Point(x, y, weight, spring);
+    p.tag = tag || '';
+    this.points.push(p);
+    return p;
+  };
+  PTCL.ParticleSystem.prototype.addConstraint = function (a, b, min, max, stiffness) {
+    var c = new PTCL.DistanceConstraint(a, b, min, max, stiffness);
+    this.constraints.push(c);
+    return c;
+  };
+  PTCL.ParticleSystem.prototype.addRepulsor = function (r) {
+    this.repulsors.push(r);
+    return r;
+  };
+  PTCL.ParticleSystem.prototype.tick = function (dt) {
+    var pts = this.points, i, p;
+    var step = dt / (1 / 60);
+    var damp = Math.pow(this.damping, step);
+    var grav = this.gravity * step;
+
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      // Verlet velocity
+      var vx = (p.x - p.px) * damp;
+      var vy = (p.y - p.py) * damp;
+      p.px = p.x; p.py = p.y;
+
+      // Ambient underwater current + gentle gravity on free strands
+      var flow = sin(this.current * 1.15 + p.y * 0.012 + p.x * 0.004) * 0.055;
+      p.fx += flow * step;
+      p.fy += grav;
+
+      for (var r = 0; r < this.repulsors.length; r++) {
+        this.repulsors[r].apply(p);
+      }
+
+      p.x += vx + p.fx * p.weight * step;
+      p.y += vy + p.fy * p.weight * step;
+      p.fx = 0; p.fy = 0;
+
+      // Soft pin / anchor spring (like Particulate pin constraints)
+      if (p.spring > 0) {
+        p.x += (p.ax - p.x) * p.spring;
+        p.y += (p.ay - p.y) * p.spring;
+      }
+    }
+
+    var cs = this.constraints;
+    for (var k = 0; k < this.iterations; k++) {
+      for (i = 0; i < cs.length; i++) cs[i].solve();
+    }
+  };
+
+  // Fixed-step looper with interpolated render progress (cf. Looper.js)
+  function Looper(updateFn, renderFn, stepMs) {
+    this.updateFn = updateFn;
+    this.renderFn = renderFn;
+    this.stepMs = stepMs || (1000 / 60);
+    this.stepTime = 0;
+    this.last = 0;
+    this.running = false;
+  }
+  Looper.prototype.start = function () {
+    var self = this;
+    this.last = performance.now();
+    this.running = true;
+    function frame(now) {
+      if (!self.running) return;
+      var delta = Math.min(self.stepMs * 2, now - self.last);
+      self.last = now;
+      self.stepTime += delta;
+      var steps = Math.floor(self.stepTime / self.stepMs);
+      self.stepTime -= steps * self.stepMs;
+      while (steps-- > 0) self.updateFn(self.stepMs);
+      self.renderFn(delta, self.stepTime / self.stepMs);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  };
+  Looper.prototype.stop = function () { this.running = false; };
+
+  // -----------------------------------------------------------------------
+  // 2. Palettes (cf. ColorComponent)
+  // -----------------------------------------------------------------------
+  var PALETTES = [
+    {
+      name: '深海蓝 · 默认',
+      hairDark: '#1b3170', hairMid: '#3568c8', hairLight: '#7fc6ff', hairShine: '#c6ebff',
+      fin: '#1c2f69', finEdge: '#e9f4ff',
+      dress: '#1a2a5c', dressDark: '#101b3f', dressLight: '#304a91',
+      apron: '#f7fbff', frill: '#ffffff', trim: '#e8c987',
+      eyeTop: '#123c8f', eyeBot: '#6fd1ff',
+      bow: '#5aa4f2', glow: '#4f9dff'
+    },
+    {
+      name: '溟月紫',
+      hairDark: '#2c226e', hairMid: '#5d50c4', hairLight: '#b2a3ff', hairShine: '#e7deff',
+      fin: '#2c236b', finEdge: '#f2eaff',
+      dress: '#221d53', dressDark: '#141038', dressLight: '#463b96',
+      apron: '#faf7ff', frill: '#ffffff', trim: '#e8d29b',
+      eyeTop: '#35268c', eyeBot: '#b0a3ff',
+      bow: '#a18df2', glow: '#9a7dff'
+    },
+    {
+      name: '极光青',
+      hairDark: '#124a63', hairMid: '#238aa8', hairLight: '#7ce5e0', hairShine: '#d1fff8',
+      fin: '#16435c', finEdge: '#e9ffff',
+      dress: '#123b50', dressDark: '#0b2436', dressLight: '#24637d',
+      apron: '#f4ffff', frill: '#ffffff', trim: '#f0d59a',
+      eyeTop: '#0e5f78', eyeBot: '#7df2e6',
+      bow: '#55c9cd', glow: '#49d6cc'
+    },
+    {
+      name: '白饭奶油',
+      hairDark: '#27417d', hairMid: '#4b7fd6', hairLight: '#a3d6ff', hairShine: '#e8f6ff',
+      fin: '#233a72', finEdge: '#fff8ea',
+      dress: '#28355d', dressDark: '#192244', dressLight: '#3f548c',
+      apron: '#fffdf7', frill: '#fffef8', trim: '#f3cf7b',
+      eyeTop: '#1b4b9e', eyeBot: '#92d9ff',
+      bow: '#78b5f5', glow: '#ffd89b'
+    }
+  ];
+
+  var state = {
+    palette: 0,
+    particles: false,   // original "Particles" debug toggle (default off; show mesh)
+    postFx: true,
+    running: true,
+    audio: false,
+    rice: 0,
+    time: 0,
+    phase: 0,
+    prevPhase: 0,
+    pulseRise: 0,
+    zoom: 1,
+    expression: 'smile',
+    expressionUntil: 0,
+    pokeFlash: 0,
+    message: '',
+    messageUntil: 0
+  };
+
+  var LINES = [
+    '白饭收下，大肥鱼吃得很香 🍚',
+    '我去吃饭了，你测完告诉我就行～',
+    '没吃饱喵！再来一碗白饭（Token）',
+    '摸鱼中……物理意义上的摸鱼 🐳',
+    '被叫「大肥鱼」可是会炸毛的！',
+    '在爱里长大的蓝色大肥鱼 ✨',
+    '算力管够，什么都能干～'
+  ];
+
+  // -----------------------------------------------------------------------
+  // 3. Canvas & world transform
+  // -----------------------------------------------------------------------
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var view = { cx: 0, cy: 0, scale: 1 };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    view.cx = W * 0.5;
+    view.cy = H * 0.53;
+    view.scale = Math.min(W / 760, H / 700) * state.zoom;
+    initDust();
+  }
+  window.addEventListener('resize', resize);
+
+  // -----------------------------------------------------------------------
+  // 4. Character rig: soft-body hood (head), skirt, hair, whale tail, ahoge
+  // -----------------------------------------------------------------------
+  var sys = new PTCL.ParticleSystem(5);
+  var rig = {
+    headCenter: { x: 0, y: -86 },
+    headRim: [],
+    skirtRim: [],
+    hairBack: [],
+    hairFront: [],
+    ahoge: [],
+    tail: [],
+    flukeUp: [],
+    flukeDown: [],
+    earL: [],
+    earR: [],
+    constraints: []
+  };
+
+  var HEAD_RX = 132, HEAD_RY = 116;
+  var HEAD_COUNT = 44;
+  var SKIRT_COUNT = 30;
+
+  function buildChain(count, x0, y0, dx, dy, spring, tag) {
+    var arr = [];
+    for (var i = 0; i < count; i++) {
+      var t = i / (count - 1);
+      var p = sys.addPoint(x0 + dx * t, y0 + dy * t, spring > 0 ? 0.6 : 0.85, spring, tag);
+      arr.push(p);
+      if (i > 0) {
+        var rest = Math.sqrt(dx * dx + dy * dy) / (count - 1);
+        sys.addConstraint(arr[i - 1], p, rest * 0.85, rest * 1.12, 0.85);
+      }
+    }
+    return arr;
+  }
+
+  function buildRig() {
+    var i, a, p;
+
+    // Head rim: chibi hood equivalent to Medusae's top ribs
+    for (i = 0; i < HEAD_COUNT; i++) {
+      a = (i / HEAD_COUNT) * TAU - PI * 0.5;
+      p = sys.addPoint(cos(a) * HEAD_RX, -86 + sin(a) * HEAD_RY, 0.7, 0.30, 'head');
+      rig.headRim.push(p);
+      if (i > 0) {
+        var prev = rig.headRim[i - 1];
+        var rest = Math.sqrt(Math.pow(p.x - prev.x, 2) + Math.pow(p.y - prev.y, 2));
+        sys.addConstraint(prev, p, rest * 0.86, rest * 1.14, 0.5);
+      }
+    }
+    // Close the head ring
+    sys.addConstraint(rig.headRim[HEAD_COUNT - 1], rig.headRim[0], 10, 26, 0.4);
+    // Cross braces to keep the soft head from collapsing
+    for (i = 0; i < HEAD_COUNT; i += 2) {
+      sys.addConstraint(rig.headRim[i], rig.headRim[(i + HEAD_COUNT / 2) % HEAD_COUNT],
+        HEAD_RX * 1.7, HEAD_RY * 2.1, 0.22);
+    }
+
+    // Skirt bell rim (frill hem)
+    for (i = 0; i < SKIRT_COUNT; i++) {
+      a = (i / (SKIRT_COUNT - 1)) * PI;
+      p = sys.addPoint(cos(a) * 126, 134 - sin(a) * 16, 0.9, 0.17, 'skirt');
+      rig.skirtRim.push(p);
+      if (i > 0) {
+        var q = rig.skirtRim[i - 1];
+        var d = Math.sqrt(Math.pow(p.x - q.x, 2) + Math.pow(p.y - q.y, 2));
+        sys.addConstraint(q, p, d * 0.8, d * 1.2, 0.35);
+      }
+    }
+
+    // Flowing blue hair locks = tentacles of the original medusa
+    var hairSpecs = [
+      // back hair (behind body)
+      { side: -1, x: -104, y: -52, dx: -62, dy: 250, n: 16, back: true },
+      { side:  1, x:  104, y: -52, dx:  62, dy: 250, n: 16, back: true },
+      { side: -1, x: -84,  y: -26, dx: -42, dy: 225, n: 15, back: true },
+      { side:  1, x:  84,  y: -26, dx:  42, dy: 225, n: 15, back: true },
+      // front locks framing the face
+      { side: -1, x: -124, y: -78, dx: -30, dy: 240, n: 15, back: false },
+      { side:  1, x:  124, y: -78, dx:  30, dy: 240, n: 15, back: false }
+    ];
+    for (i = 0; i < hairSpecs.length; i++) {
+      var s = hairSpecs[i];
+      var chain = buildChain(s.n, s.x, s.y, s.dx, s.dy, 0.55, 'hair');
+      (s.back ? rig.hairBack : rig.hairFront).push({ pts: chain, side: s.side, spec: s });
+    }
+
+    // Ahoge (curved cowlick on top of the head)
+    rig.ahoge = buildChain(9, -4, -198, -44, -46, 0, 'ahoge');
+    rig.ahoge[0].setAnchor(-4, -198);
+
+    // Big whale tail stalk + two soft fluke lobes (soft chain with gentle anchors)
+    rig.tail = buildChain(11, 74, 104, 122, 14, 0.14, 'tail');
+    rig.tail[0].spring = 0.5;
+    rig.tail[0].setAnchor(74, 104);
+
+    // Whale-fin "ears" on both sides of the head
+    rig.earL = buildChain(5, -112, -88, -54, 12, 0.22, 'ear');
+    rig.earR = buildChain(5,  112, -88,  54, 12, 0.22, 'ear');
+  }
+
+  function updateAnchors(dt) {
+    var t = state.time;
+    // Jellyfish-like pulse: contract -> lift, relax -> sink
+    var phase = (sin(t * PI * 0.92 - PI * 0.5) + 1) * 0.5;
+    state.prevPhase = state.phase;
+    state.phase = phase;
+    state.pulseRise = lerp(state.pulseRise, -(phase - 0.5) * 20, 0.08);
+
+    var bob = state.pulseRise + sin(t * 0.7) * 6;
+    var sway = sin(t * 0.55) * 10;
+    var cx = sway, cy = -86 + bob;
+    rig.headCenter.x = cx;
+    rig.headCenter.y = cy;
+    sys.current = t;
+
+    var eatPuff = 1 + (state.expression === 'eat' ? 0.04 : 0);
+    var rimPulse = 1 + (phase - 0.5) * 0.065 * eatPuff + state.pokeFlash * 0.035;
+
+    for (var i = 0; i < HEAD_COUNT; i++) {
+      var a = (i / HEAD_COUNT) * TAU - PI * 0.5;
+      var p = rig.headRim[i];
+      p.setAnchor(cx + cos(a) * HEAD_RX * rimPulse, cy + sin(a) * HEAD_RY * (2 - rimPulse));
+    }
+
+    // Skirt hem sways opposite to head
+    var skirtSway = -sway * 0.5 + sin(t * 1.1) * 7;
+    for (i = 0; i < SKIRT_COUNT; i++) {
+      a = (i / (SKIRT_COUNT - 1)) * PI;
+      var q = rig.skirtRim[i];
+      var flare = 1 + (phase - 0.5) * 0.05;
+      q.setAnchor(sway * 0.35 + cos(a) * 126 * flare + skirtSway * (1 - sin(a)) * 0.5,
+        134 + bob * 0.35 - sin(a) * 16);
+    }
+
+    // Hair roots follow the head; free strands curl with an underwater wave
+    var hairGroups = [rig.hairBack, rig.hairFront];
+    for (var g = 0; g < 2; g++) {
+      for (i = 0; i < hairGroups[g].length; i++) {
+        var group = hairGroups[g][i];
+        var chain = group.pts, spec = group.spec;
+        var rx = cx + spec.x, ry = cy + spec.y + 86;
+        chain[0].setAnchor(rx, ry);
+        for (var j = 1; j < chain.length; j++) {
+          var u = j / (chain.length - 1);
+          var curl = sin(t * 1.15 + u * 3.4 + i * 1.3 + g) * 30 * u;
+          var outward = group.side * (sin(u * PI) * 24 + u * u * 18);
+          chain[j].setAnchor(rx + spec.dx * u + curl + outward, ry + spec.dy * u);
+          chain[j].spring = j < 3 ? 0.26 : 0.11;
+        }
+      }
+    }
+    // Ahoge: curved sickle-shaped cowlick with springy physics
+    for (i = 0; i < rig.ahoge.length; i++) {
+      var u = i / (rig.ahoge.length - 1);
+      rig.ahoge[i].setAnchor(
+        cx - 4 - 44 * sin(u * PI * 0.85) + 26 * u * u,
+        cy - 112 - 56 * sin(u * PI * 0.68) + 10 * u * u
+      );
+      rig.ahoge[i].spring = i === 0 ? 0.7 : 0.14;
+    }
+
+    // Tail stalk waves gently; flukes follow its tip with a lag
+    var tailWave = sin(t * 1.6) * 12;
+    for (i = 0; i < rig.tail.length; i++) {
+      var tt = i / (rig.tail.length - 1);
+      rig.tail[i].setAnchor(
+        cx + 74 + tt * 122,
+        104 + bob * 0.35 + tt * 14 + sin(t * 1.6 - tt * 1.5) * 14 * tt - tt * tt * 12
+      );
+    }
+    var tip = rig.tail[rig.tail.length - 1];
+    if (rig.flukeUp.length !== 5) {
+      rig.flukeUp = []; rig.flukeDown = [];
+      for (i = 0; i < 5; i++) {
+        rig.flukeUp.push(sys.addPoint(tip.x + i * 12, tip.y - i * 18, 0.9, 0.16, 'fluke'));
+        rig.flukeDown.push(sys.addPoint(tip.x + i * 9, tip.y + i * 13, 0.9, 0.16, 'fluke'));
+      }
+    }
+    for (i = 0; i < 5; i++) {
+      rig.flukeUp[i].setAnchor(tip.x + i * 13, tip.y - i * 20 + tailWave * 0.2);
+      rig.flukeDown[i].setAnchor(tip.x + i * 9, tip.y + i * 14 + tailWave * 0.15);
+    }
+
+    rig.earL[0].setAnchor(cx - 112, cy - 4);
+    rig.earR[0].setAnchor(cx + 112, cy - 4);
+    rig.earL[rig.earL.length - 1].setAnchor(cx - 166, cy + 4 + sin(t * 1.4) * 4);
+    rig.earR[rig.earR.length - 1].setAnchor(cx + 166, cy + 4 + sin(t * 1.4 + 1) * 4);
+
+    state.pokeFlash *= 0.93;
+  }
+
+  // -----------------------------------------------------------------------
+  // 5. Ambient dust / rising rice-token particles (cf. Dust.js)
+  // -----------------------------------------------------------------------
+  var dust = [];
+  function initDust() {
+    dust = [];
+    var count = Math.round(clamp(W * H / 5200, 90, 260));
+    for (var i = 0; i < count; i++) {
+      dust.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.8 + Math.random() * 3.2,
+        s: 0.15 + Math.random() * 0.65,
+        a: 0.12 + Math.random() * 0.5,
+        rice: Math.random() < 0.085,
+        phase: Math.random() * TAU
+      });
+    }
+  }
+  function updateDust(dt) {
+    var d = dt / 1000;
+    for (var i = 0; i < dust.length; i++) {
+      var p = dust[i];
+      p.y -= (8 + p.s * 22) * d;
+      p.x += sin(state.time * 0.7 + p.phase) * 7 * d;
+      if (p.y < -12) {
+        p.y = H + 12;
+        p.x = Math.random() * W;
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------------
+  // 6. Vector drawing helpers
+  // -----------------------------------------------------------------------
+  function smoothClosed(pts) {
+    var n = pts.length;
+    if (n < 3) return;
+    ctx.beginPath();
+    ctx.moveTo((pts[n - 1].x + pts[0].x) * 0.5, (pts[n - 1].y + pts[0].y) * 0.5);
+    for (var i = 0; i < n; i++) {
+      var p = pts[i], q = pts[(i + 1) % n];
+      ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
+    }
+    ctx.closePath();
+  }
+
+  function smoothOpen(pts) {
+    if (pts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p = pts[i], q = pts[i + 1];
+      ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
+    }
+    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+  }
+
+  function ribbon(pts, wStart, wEnd, sideBias) {
+    var left = [], right = [];
+    for (var i = 0; i < pts.length; i++) {
+      var t = i / (pts.length - 1);
+      var p = pts[i];
+      var p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
+      var dx = p1.x - p0.x, dy = p1.y - p0.y;
+      var len = sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / len, ny = dx / len;
+      var w = lerp(wStart, wEnd, Math.pow(t, 0.8)) * (1 + sin(t * PI) * 0.28);
+      left.push({ x: p.x + nx * w * 0.5, y: p.y + ny * w * 0.5 });
+      right.push({ x: p.x - nx * w * 0.5, y: p.y - ny * w * 0.5 });
+    }
+    var poly = left.concat(right.reverse());
+    smoothClosed(poly);
+  }
+
+  function whaleIcon(x, y, s, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 13, 7.5, 0, 0, TAU);
+    ctx.fill();
+    // tail flukes
+    ctx.beginPath();
+    ctx.moveTo(11, -1);
+    ctx.quadraticCurveTo(19, -9, 23, -7);
+    ctx.quadraticCurveTo(20, -1, 23, 6);
+    ctx.quadraticCurveTo(17, 7, 11, 2);
+    ctx.fill();
+    // spout
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2, -8); ctx.quadraticCurveTo(-3, -14, -7, -14);
+    ctx.moveTo(-1, -8); ctx.quadraticCurveTo(0, -15, 2, -16);
+    ctx.stroke();
+    // eye
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-6, -1, 1.4, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // -----------------------------------------------------------------------
+  // 7. Background (deep sea + light shafts + lens dirt + dust)
+  // -----------------------------------------------------------------------
+  function drawBackground(P) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a1c44');
+    g.addColorStop(0.45, '#081633');
+    g.addColorStop(1, '#040a1e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // soft radial glow behind the character
+    var halo = ctx.createRadialGradient(view.cx, view.cy, 10, view.cx, view.cy, Math.max(W, H) * 0.52);
+    halo.addColorStop(0, 'rgba(68, 140, 245, 0.24)');
+    halo.addColorStop(0.5, 'rgba(38, 92, 190, 0.09)');
+    halo.addColorStop(1, 'rgba(4, 10, 30, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, H);
+
+    // underwater caustic light shafts
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 5; i++) {
+      var x = W * (0.12 + i * 0.2) + sin(state.time * 0.18 + i) * 40;
+      var lg = ctx.createLinearGradient(x, 0, x + 120, H * 0.9);
+      lg.addColorStop(0, 'rgba(120, 195, 255, 0.075)');
+      lg.addColorStop(1, 'rgba(120, 195, 255, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.moveTo(x - 50, 0); ctx.lineTo(x + 70, 0);
+      ctx.lineTo(x + 230, H); ctx.lineTo(x + 60, H);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // floating motes & rising rice tokens
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < dust.length; i++) {
+      var p = dust[i];
+      var alpha = p.a * (0.65 + 0.35 * sin(state.time * 1.5 + p.phase));
+      if (p.rice) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(sin(state.time + p.phase) * 0.5);
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = '#fff8e2';
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.5, p.r * 0.85, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+      } else {
+        var dg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.2);
+        dg.addColorStop(0, 'rgba(190, 230, 255, ' + alpha + ')');
+        dg.addColorStop(0.4, 'rgba(110, 180, 255, ' + (alpha * 0.35) + ')');
+        dg.addColorStop(1, 'rgba(110, 180, 255, 0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.2, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPostFx(P) {
+    // lens dirt / bokeh circles
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 7; i++) {
+      var x = W * (0.08 + ((i * 0.173 + 0.04) % 0.9)) + sin(state.time * 0.25 + i * 2) * 18;
+      var y = H * (0.1 + ((i * 0.271 + 0.08) % 0.82)) + cos(state.time * 0.21 + i) * 14;
+      var r = 18 + (i % 3) * 14;
+      var bg = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+      bg.addColorStop(0, 'rgba(160, 215, 255, 0.055)');
+      bg.addColorStop(0.7, 'rgba(120, 190, 255, 0.025)');
+      bg.addColorStop(1, 'rgba(120, 190, 255, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    // vignette (cf. VignetteShader)
+    var vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.28,
+      W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(3, 8, 22, 0)');
+    vg.addColorStop(1, 'rgba(2, 5, 16, 0.66)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // -----------------------------------------------------------------------
+  // 8. Character drawing
+  // -----------------------------------------------------------------------
+  function drawWhaleTail(P) {
+    // soft stalk + forked flukes behind the skirt
+    var stalk = rig.tail;
+    var base = stalk[stalk.length - 1];
+    var tipU = rig.flukeUp[rig.flukeUp.length - 1];
+    var tipD = rig.flukeDown[rig.flukeDown.length - 1];
+    var notch = { x: base.x + 20, y: base.y + 2 };
+    ctx.save();
+    var grad = ctx.createLinearGradient(70, 80, base.x + 70, base.y + 60);
+    grad.addColorStop(0, P.hairDark);
+    grad.addColorStop(0.55, P.hairMid);
+    grad.addColorStop(1, P.fin);
+
+    // stalk
+    ribbon(stalk, 46, 26, 0);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // upper fluke lobe
+    ctx.beginPath();
+    ctx.moveTo(base.x - 6, base.y - 8);
+    ctx.bezierCurveTo(base.x + 8, base.y - 42, tipU.x - 38, tipU.y + 6, tipU.x, tipU.y);
+    ctx.bezierCurveTo(tipU.x - 6, tipU.y + 34, notch.x + 22, notch.y - 14, notch.x, notch.y);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(160, 210, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // lower fluke lobe
+    ctx.beginPath();
+    ctx.moveTo(notch.x, notch.y);
+    ctx.bezierCurveTo(notch.x + 26, notch.y + 18, tipD.x - 18, tipD.y - 10, tipD.x, tipD.y);
+    ctx.bezierCurveTo(tipD.x - 34, tipD.y + 8, base.x + 10, base.y + 36, base.x - 6, base.y + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // soft belly highlight along the stalk
+    ctx.globalAlpha = 0.38;
+    smoothOpen([stalk[1], stalk[3], stalk[5], stalk[7], stalk[9]]);
+    ctx.strokeStyle = P.hairLight;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHairMass(P, group) {
+    for (var i = 0; i < group.length; i++) {
+      var h = group[i];
+      var pts = h.pts.map(function (p) { return { x: p.x, y: p.y }; });
+      var g = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
+      g.addColorStop(0, P.hairDark);
+      g.addColorStop(0.45, P.hairMid);
+      g.addColorStop(0.82, P.hairLight);
+      g.addColorStop(1, P.hairShine);
+      ribbon(pts, h.back ? 62 : 46, h.back ? 14 : 12, h.side);
+      ctx.fillStyle = g;
+      ctx.fill();
+      // inner glossy strand
+      ctx.save();
+      ctx.globalAlpha = h.back ? 0.28 : 0.4;
+      smoothOpen(pts.slice(1, pts.length - 2));
+      ctx.strokeStyle = P.hairShine;
+      ctx.lineWidth = h.back ? 3 : 2.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawBackHairVolume(P) {
+    var c = rig.headCenter;
+    ctx.save();
+    var g = ctx.createLinearGradient(c.x - 150, c.y - 110, c.x + 150, c.y + 150);
+    g.addColorStop(0, P.hairDark);
+    g.addColorStop(0.5, P.hairMid);
+    g.addColorStop(1, P.hairLight);
+    ctx.beginPath();
+    ctx.moveTo(c.x - 112, c.y - 48);
+    ctx.bezierCurveTo(c.x - 178, c.y + 20, c.x - 176, c.y + 145, c.x - 118, c.y + 186);
+    ctx.quadraticCurveTo(c.x, c.y + 228, c.x + 118, c.y + 186);
+    ctx.bezierCurveTo(c.x + 176, c.y + 145, c.x + 178, c.y + 20, c.x + 112, c.y - 48);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEarFins(P) {
+    var c = rig.headCenter;
+    for (var e = 0; e < 2; e++) {
+      var s = e === 0 ? -1 : 1;
+      var rx = c.x + s * 104, ry = c.y - 12;
+      var tipX = c.x + s * 176, tipY = c.y + 12 + sin(state.time * 1.4 + e) * 4;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 22);
+      ctx.quadraticCurveTo(c.x + s * 152, ry - 18, tipX, tipY);
+      ctx.quadraticCurveTo(c.x + s * 148, ry + 38, c.x + s * 106, ry + 56);
+      ctx.quadraticCurveTo(rx - s * 8, ry + 20, rx, ry - 22);
+      ctx.closePath();
+      ctx.fillStyle = P.fin;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(160, 205, 255, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // white scalloped inner edge
+      ctx.strokeStyle = P.finEdge;
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tipX - s * 8, tipY + 6);
+      ctx.quadraticCurveTo(c.x + s * 146, ry + 36, c.x + s * 108, ry + 52);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawBodyAndDress(P) {
+    var cx = rig.headCenter.x;
+    var bob = state.pulseRise;
+    var hem = rig.skirtRim;
+
+    // tiny legs & shoes
+    ctx.save();
+    for (var s = -1; s <= 1; s += 2) {
+      var lx = cx + s * 28;
+      ctx.fillStyle = '#ffe9dd';
+      ctx.beginPath(); ctx.roundRect(lx - 11, 132 + bob * 0.3, 22, 32, 8); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.roundRect(lx - 12, 154 + bob * 0.3, 24, 14, 5); ctx.fill();
+      ctx.fillStyle = P.dressDark;
+      ctx.beginPath(); ctx.ellipse(lx, 173 + bob * 0.3, 16, 10, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = P.bow;
+      ctx.beginPath(); ctx.arc(lx - s * 6, 160 + bob * 0.3, 3.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    // dress bell silhouette following skirt rim
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - 50, 20 + bob * 0.3);
+    ctx.quadraticCurveTo(cx - 118, 74 + bob * 0.3, hem[0].x, hem[0].y);
+    for (var i = 1; i < hem.length; i++) {
+      var p = hem[i], q = hem[i - 1];
+      ctx.quadraticCurveTo(q.x, q.y, (p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
+    }
+    ctx.lineTo(hem[hem.length - 1].x, hem[hem.length - 1].y);
+    ctx.quadraticCurveTo(cx + 118, 74 + bob * 0.3, cx + 50, 20 + bob * 0.3);
+    ctx.closePath();
+    var dg = ctx.createLinearGradient(cx, 18, cx, 148);
+    dg.addColorStop(0, P.dressLight);
+    dg.addColorStop(0.55, P.dress);
+    dg.addColorStop(1, P.dressDark);
+    ctx.fillStyle = dg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150, 200, 255, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // gold trim along hem
+    ctx.globalAlpha = 0.75;
+    smoothOpen(hem.slice(1, hem.length - 1));
+    ctx.strokeStyle = P.trim;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // white ruffled petticoat hem (scallops)
+    for (i = 0; i < hem.length - 1; i += 2) {
+      var h = hem[i];
+      ctx.beginPath();
+      ctx.arc(h.x, h.y + 6, 13, 0, PI);
+      ctx.fillStyle = P.frill;
+      ctx.fill();
+      ctx.strokeStyle = '#c8dbf5';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // white apron
+    ctx.beginPath();
+    ctx.moveTo(cx - 40, 42 + bob * 0.3);
+    ctx.quadraticCurveTo(cx - 58, 92 + bob * 0.3, cx - 52, 128 + bob * 0.3);
+    ctx.quadraticCurveTo(cx, 140 + bob * 0.3, cx + 52, 128 + bob * 0.3);
+    ctx.quadraticCurveTo(cx + 58, 92 + bob * 0.3, cx + 40, 42 + bob * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = P.apron;
+    ctx.fill();
+    ctx.strokeStyle = '#d4e6ff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    whaleIcon(cx, 104 + bob * 0.3, 0.75, P.hairMid);
+
+    // bodice + collar
+    ctx.fillStyle = P.dressDark;
+    ctx.beginPath();
+    ctx.roundRect(cx - 48, 16 + bob * 0.3, 96, 38, 12);
+    ctx.fill();
+    ctx.fillStyle = P.apron;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, 14 + bob * 0.3);
+    ctx.lineTo(cx, 50 + bob * 0.3);
+    ctx.lineTo(cx + 26, 14 + bob * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    // buttons
+    ctx.fillStyle = P.trim;
+    for (i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.arc(cx, 26 + bob * 0.3 + i * 10, 2.4, 0, TAU); ctx.fill();
+    }
+    // chest bow
+    drawBow(cx, 22 + bob * 0.3, 13, P.bow);
+    ctx.restore();
+  }
+
+  function drawBow(x, y, s, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-s * 1.1, -s * 0.9, -s, 0);
+    ctx.quadraticCurveTo(-s * 1.1, s * 0.9, 0, 0);
+    ctx.quadraticCurveTo(s * 1.1, -s * 0.9, s, 0);
+    ctx.quadraticCurveTo(s * 1.1, s * 0.9, 0, 0);
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.28, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.restore();
+  }
+
+  function drawArmsAndBowl(P) {
+    var cx = rig.headCenter.x;
+    var bob = state.pulseRise * 0.4;
+    var by = 82 + bob + (state.expression === 'eat' ? 5 : 0);
+
+    // sleeves
+    ctx.save();
+    ctx.strokeStyle = P.dress;
+    ctx.lineWidth = 24;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 54, 34 + bob); ctx.quadraticCurveTo(cx - 60, 62 + bob, cx - 36, by);
+    ctx.moveTo(cx + 54, 34 + bob); ctx.quadraticCurveTo(cx + 60, 62 + bob, cx + 36, by);
+    ctx.stroke();
+    // white cuffs
+    ctx.strokeStyle = P.frill;
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(cx - 44, by - 6); ctx.lineTo(cx - 34, by + 2);
+    ctx.moveTo(cx + 44, by - 6); ctx.lineTo(cx + 34, by + 2);
+    ctx.stroke();
+    // little hands
+    ctx.fillStyle = '#ffe8dc';
+    ctx.beginPath(); ctx.arc(cx - 34, by + 4, 9, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 34, by + 4, 9, 0, TAU); ctx.fill();
+
+    // rice bowl
+    ctx.beginPath();
+    ctx.moveTo(cx - 39, by - 2);
+    ctx.quadraticCurveTo(cx - 36, by + 34, cx, by + 36);
+    ctx.quadraticCurveTo(cx + 36, by + 34, cx + 39, by - 2);
+    ctx.closePath();
+    ctx.fillStyle = P.apron;
+    ctx.fill();
+    ctx.strokeStyle = P.hairMid;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // bowl foot
+    ctx.fillStyle = '#e4eefc';
+    ctx.beginPath(); ctx.roundRect(cx - 14, by + 33, 28, 6, 3); ctx.fill();
+    // blue stripe
+    ctx.strokeStyle = P.bow;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 37, by + 7); ctx.quadraticCurveTo(cx, by + 16, cx + 37, by + 7); ctx.stroke();
+    whaleIcon(cx, by + 23, 0.55, P.hairMid);
+
+    // heaped white rice (soft bumpy mound)
+    ctx.fillStyle = '#fffdf8';
+    ctx.beginPath();
+    ctx.moveTo(cx - 36, by - 1);
+    ctx.quadraticCurveTo(cx - 38, by - 16, cx - 27, by - 17);
+    ctx.quadraticCurveTo(cx - 23, by - 30, cx - 12, by - 25);
+    ctx.quadraticCurveTo(cx - 4, by - 37, cx + 7, by - 27);
+    ctx.quadraticCurveTo(cx + 18, by - 33, cx + 24, by - 19);
+    ctx.quadraticCurveTo(cx + 38, by - 18, cx + 36, by - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(215, 228, 245, 0.8)'; ctx.lineWidth = 1; ctx.stroke();
+
+    // steam wisps
+    ctx.strokeStyle = 'rgba(244, 251, 255, 0.45)';
+    ctx.lineWidth = 2;
+    for (var i = -1; i <= 1; i++) {
+      var sx = cx + i * 16;
+      var sy = by - 44 - ((state.time * 14 + i * 9) % 22);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 12);
+      ctx.quadraticCurveTo(sx + sin(state.time * 2 + i) * 7, sy + 5, sx, sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHeadAndFace(P) {
+    var rim = rig.headRim;
+    var c = rig.headCenter;
+    // derive squash/stretch from deformed rim
+    var left = rim[Math.round(HEAD_COUNT * 0.75)];
+    var right = rim[Math.round(HEAD_COUNT * 0.25)];
+    var top = rim[0];
+    var bottom = rim[Math.round(HEAD_COUNT * 0.5)];
+    var sx = clamp(Math.abs(right.x - left.x) / (2 * HEAD_RX), 0.85, 1.18);
+    var sy = clamp(Math.abs(bottom.y - top.y) / (2 * HEAD_RY), 0.85, 1.18);
+    var ang = Math.atan2(right.y - left.y, right.x - left.x) * 0.5;
+
+    // blue hair cap behind face
+    ctx.save();
+    smoothClosed(rim);
+    var hg = ctx.createLinearGradient(c.x - 120, c.y - 120, c.x + 110, c.y + 120);
+    hg.addColorStop(0, P.hairDark);
+    hg.addColorStop(0.45, P.hairMid);
+    hg.addColorStop(1, P.hairLight);
+    ctx.fillStyle = hg;
+    ctx.fill();
+    ctx.restore();
+
+    // face oval (deforms with the soft-body rim)
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(ang);
+    ctx.scale(sx, sy);
+    var skin = ctx.createLinearGradient(0, -80, 0, 90);
+    skin.addColorStop(0, '#fff5ee');
+    skin.addColorStop(1, '#ffe6d9');
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 104, 95, 0, 0, TAU);
+    ctx.fill();
+
+    // blush
+    ctx.fillStyle = 'rgba(255, 138, 160, 0.42)';
+    ctx.beginPath(); ctx.ellipse(-66, 40, 22, 12, -0.1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( 66, 40, 22, 12,  0.1, 0, TAU); ctx.fill();
+
+    // eyes
+    var blink = (state.time % 4.6) > 4.44;
+    for (var s = -1; s <= 1; s += 2) {
+      var ex = s * 49, ey = 14;
+      if (blink && state.expression !== 'eat') {
+        ctx.strokeStyle = '#2a2f5e';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ex - 18, ey); ctx.quadraticCurveTo(ex, ey + 8, ex + 18, ey);
+        ctx.stroke();
+        continue;
+      }
+      // eye white
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(ex, ey, 25, 30, 0, 0, TAU); ctx.fill();
+      // iris
+      var ig = ctx.createLinearGradient(ex, ey - 26, ex, ey + 28);
+      ig.addColorStop(0, P.eyeTop);
+      ig.addColorStop(0.55, P.eyeBot);
+      ig.addColorStop(1, '#d4f5ff');
+      ctx.fillStyle = ig;
+      ctx.beginPath(); ctx.ellipse(ex + s * 1.5, ey + 2, 19, 25, 0, 0, TAU); ctx.fill();
+      // pupil
+      ctx.fillStyle = '#0e2358';
+      ctx.beginPath(); ctx.ellipse(ex + s * 1.5, ey + 2, 9, 13, 0, 0, TAU); ctx.fill();
+      // highlights
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex - 7, ey - 11, 6.5, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + 9, ey + 10, 3.2, 0, TAU); ctx.fill();
+      // upper lash
+      ctx.strokeStyle = '#1d2250';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex, ey + 3, 26, PI * 1.08, PI * 1.92);
+      ctx.stroke();
+      // eyebrow
+      ctx.strokeStyle = P.hairDark;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex - 13, ey - 37); ctx.quadraticCurveTo(ex, ey - 42, ex + 13, ey - 37);
+      ctx.stroke();
+    }
+
+    // mouth by expression
+    ctx.strokeStyle = '#7e4660';
+    ctx.fillStyle = '#ef8fa3';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    if (state.expression === 'eat' || state.expression === 'surprise') {
+      ctx.beginPath(); ctx.ellipse(0, 65, 11, 13, 0, 0, TAU); ctx.fill();
+      ctx.stroke();
+    } else if (state.expression === 'pout') {
+      ctx.beginPath(); ctx.arc(0, 76, 8, PI * 1.15, PI * 1.85); ctx.stroke();
+    } else {
+      // cute :3 mouth
+      ctx.beginPath();
+      ctx.moveTo(-12, 60);
+      ctx.quadraticCurveTo(-6, 68, 0, 61);
+      ctx.quadraticCurveTo(6, 68, 12, 60);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // bangs over forehead (drawn in world space, tied to head center)
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(sx, sy);
+    ctx.beginPath();
+    ctx.moveTo(-108, -20);
+    ctx.quadraticCurveTo(-104, -104, 0, -112);
+    ctx.quadraticCurveTo(104, -104, 108, -20);
+    // jagged soft fringe
+    ctx.quadraticCurveTo(86, -30, 72, -12);
+    ctx.quadraticCurveTo(62, -44, 44, -28);
+    ctx.quadraticCurveTo(30, -6, 16, -20);
+    ctx.quadraticCurveTo(4, 6, -8, -20);
+    ctx.quadraticCurveTo(-26, -40, -42, -24);
+    ctx.quadraticCurveTo(-60, -8, -72, -32);
+    ctx.quadraticCurveTo(-90, -18, -108, -20);
+    ctx.closePath();
+    var bg = ctx.createLinearGradient(0, -112, 0, 0);
+    bg.addColorStop(0, P.hairDark);
+    bg.addColorStop(0.6, P.hairMid);
+    bg.addColorStop(1, P.hairLight);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    // glossy hair sheen
+    ctx.fillStyle = 'rgba(220, 244, 255, 0.35)';
+    ctx.beginPath(); ctx.ellipse(-32, -80, 26, 7, -0.22, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(38, -78, 18, 5, 0.18, 0, TAU); ctx.fill();
+
+    // maid headdress ruffle along the top arc
+    ctx.strokeStyle = P.frill;
+    ctx.lineWidth = 19;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, -8, 116, PI * 1.1, PI * 1.9);
+    ctx.stroke();
+    ctx.strokeStyle = '#cfe2fa';
+    ctx.lineWidth = 2;
+    for (var k = 0; k <= 12; k++) {
+      var a = PI * 1.1 + (k / 12) * PI * 0.8;
+      var rx = cos(a) * 116, ry = -8 + sin(a) * 116;
+      ctx.beginPath();
+      ctx.moveTo(rx - 7, ry + 5); ctx.quadraticCurveTo(rx, ry - 7, rx + 7, ry + 5);
+      ctx.stroke();
+    }
+    drawBow(104, -84, 14, P.bow);
+    ctx.restore();
+
+    // ahoge (physics chain)
+    ctx.save();
+    ribbon(rig.ahoge, 15, 3, -1);
+    ctx.fillStyle = P.hairMid;
+    ctx.fill();
+    smoothOpen(rig.ahoge.slice(0, 6));
+    ctx.strokeStyle = P.hairLight;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDebug() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(140, 220, 255, 0.42)';
+    ctx.lineWidth = 0.8;
+    var cs = sys.constraints;
+    for (var i = 0; i < cs.length; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cs[i].a.x, cs[i].a.y);
+      ctx.lineTo(cs[i].b.x, cs[i].b.y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 235, 170, 0.85)';
+    for (i = 0; i < sys.points.length; i++) {
+      var p = sys.points[i];
+      ctx.fillRect(p.x - 1.6, p.y - 1.6, 3.2, 3.2);
+    }
+    ctx.restore();
+  }
+
+  function drawCharacter(P, alpha) {
+    ctx.save();
+    ctx.translate(view.cx, view.cy);
+    ctx.scale(view.scale, view.scale);
+
+    // soft halo behind character (bloom-ish)
+    if (state.postFx) {
+      var glow = ctx.createRadialGradient(0, -40, 30, 0, -40, 260);
+      glow.addColorStop(0, 'rgba(110, 190, 255, 0.22)');
+      glow.addColorStop(0.6, 'rgba(80, 150, 255, 0.07)');
+      glow.addColorStop(1, 'rgba(80, 150, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, -40, 260, 0, TAU); ctx.fill();
+    }
+
+    ctx.globalAlpha = alpha;
+    drawWhaleTail(P);
+    drawBackHairVolume(P);
+    drawHairMass(P, rig.hairBack);
+    drawEarFins(P);
+    drawBodyAndDress(P);
+    drawArmsAndBowl(P);
+    drawHeadAndFace(P);
+    drawHairMass(P, rig.hairFront);
+    if (state.particles) drawDebug();
+    ctx.restore();
+  }
+
+  // -----------------------------------------------------------------------
+  // 9. Audio (WebAudio synthesized ambient + bubble pops, no external files)
+  // -----------------------------------------------------------------------
+  var audio = { ctx: null, master: null, drone: null };
+  function initAudio() {
+    if (audio.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio.ctx = new AC();
+    audio.master = audio.ctx.createGain();
+    audio.master.gain.value = 0;
+    audio.master.connect(audio.ctx.destination);
+
+    // underwater drone
+    var o1 = audio.ctx.createOscillator();
+    var o2 = audio.ctx.createOscillator();
+    var lp = audio.ctx.createBiquadFilter();
+    var g = audio.ctx.createGain();
+    o1.type = 'sine'; o1.frequency.value = 62;
+    o2.type = 'sine'; o2.frequency.value = 93;
+    lp.type = 'lowpass'; lp.frequency.value = 260;
+    g.gain.value = 0.045;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(audio.master);
+    o1.start(); o2.start();
+    audio.drone = g;
+  }
+  function setAudio(on) {
+    state.audio = on;
+    if (on) {
+      initAudio();
+      if (audio.ctx) {
+        if (audio.ctx.state === 'suspended') audio.ctx.resume();
+        audio.master.gain.setTargetAtTime(0.6, audio.ctx.currentTime, 0.25);
+      }
+    } else if (audio.ctx) {
+      audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.15);
+    }
+  }
+  function playBubble(pitch) {
+    if (!state.audio || !audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    var o = audio.ctx.createOscillator();
+    var g = audio.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(190 * (pitch || 1), t);
+    o.frequency.exponentialRampToValueAtTime(520 * (pitch || 1), t + 0.15);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + 0.26);
+  }
+  function playPulse() {
+    if (!state.audio || !audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    var o = audio.ctx.createOscillator();
+    var g = audio.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(96, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.5);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(g); g.connect(audio.master);
+    o.start(t); o.stop(t + 0.62);
+  }
+
+  // -----------------------------------------------------------------------
+  // 10. Interaction (pointer repulsor, bubble sequence, speech, controls)
+  // -----------------------------------------------------------------------
+  var pointer = { down: false, x: -9999, y: -9999, wx: 0, wy: 0, moved: false };
+  var repulsor = sys.addRepulsor(new PTCL.PointRepulsorForce(-9999, -9999, 90, 0));
+  var repulsorTimer = 0;
+
+  function toWorld(clientX, clientY) {
+    return {
+      x: (clientX - view.cx) / view.scale,
+      y: (clientY - view.cy) / view.scale
+    };
+  }
+  function screenOf(wx, wy) {
+    return { x: view.cx + wx * view.scale, y: view.cy + wy * view.scale };
+  }
+
+  function say(text, duration) {
+    state.message = text;
+    state.messageUntil = state.time + (duration || 3.8);
+    var el = document.getElementById('bubble');
+    el.textContent = text;
+    el.classList.remove('hide');
+  }
+  function setExpression(name, duration) {
+    state.expression = name;
+    state.expressionUntil = state.time + (duration || 1.6);
+  }
+
+  function poke(wx, wy) {
+    repulsor.x = wx; repulsor.y = wy;
+    repulsor.intensity = 5.5;
+    repulsorTimer = 0.28;
+    state.pokeFlash = 1;
+    state.rice++;
+    playBubble(0.9 + Math.random() * 0.4);
+    var mood = Math.random();
+    if (mood < 0.35) { setExpression('eat', 2.2); say(LINES[0]); }
+    else if (mood < 0.6) { setExpression('surprise', 1.4); say(LINES[2]); }
+    else if (mood < 0.82) { setExpression('pout', 1.8); say(LINES[4]); }
+    else { setExpression('smile', 2.0); say(LINES[Math.floor(Math.random() * LINES.length)]); }
+    document.getElementById('st-rice').textContent = state.rice + ' 碗';
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    pointer.down = true;
+    pointer.moved = false;
+    canvas.setPointerCapture(e.pointerId);
+    var w = toWorld(e.clientX, e.clientY);
+    pointer.wx = w.x; pointer.wy = w.y;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    var w = toWorld(e.clientX, e.clientY);
+    pointer.wx = w.x; pointer.wy = w.y;
+    if (pointer.down) {
+      pointer.moved = true;
+      repulsor.x = w.x; repulsor.y = w.y;
+      repulsor.intensity = 2.6;
+      repulsorTimer = 0.12;
+    }
+  });
+  canvas.addEventListener('pointerup', function (e) {
+    if (pointer.down && !pointer.moved) {
+      var w = toWorld(e.clientX, e.clientY);
+      poke(w.x, w.y);
+    }
+    pointer.down = false;
+  });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    state.zoom = clamp(state.zoom * (e.deltaY > 0 ? 0.93 : 1.07), 0.62, 1.6);
+    view.scale = Math.min(W / 760, H / 700) * state.zoom;
+  }, { passive: false });
+
+  // UI buttons
+  function bindToggle(id, key, fn) {
+    var el = document.getElementById(id);
+    el.addEventListener('click', function () {
+      var on = el.classList.toggle('on');
+      fn(on);
+    });
+    if (key) {
+      window.addEventListener('keydown', function (e) {
+        if (e.key.toLowerCase() === key.toLowerCase() || (key === 'Space' && e.code === 'Space')) {
+          if (e.target && e.target.tagName === 'INPUT') return;
+          e.preventDefault();
+          var nowOn = el.classList.toggle('on');
+          fn(nowOn);
+        }
+      });
+    }
+  }
+  bindToggle('btn-particles', 'u', function (on) { state.particles = on; });
+  bindToggle('btn-postfx', 'p', function (on) { state.postFx = on; });
+  bindToggle('btn-sim', 'Space', function (on) { state.running = on; });
+  bindToggle('btn-audio', 'o', function (on) { setAudio(on); });
+
+  var colorBtn = document.getElementById('btn-colors');
+  colorBtn.addEventListener('click', function () {
+    state.palette = (state.palette + 1) % PALETTES.length;
+    colorBtn.classList.add('on');
+    setTimeout(function () { colorBtn.classList.remove('on'); }, 400);
+    say('换上「' + PALETTES[state.palette].name + '」配色 ✨', 2.2);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key.toLowerCase() === 'i') colorBtn.click();
+    if (e.key === 'Escape') document.getElementById('about').classList.remove('show');
+  });
+  document.getElementById('btn-about').addEventListener('click', function () {
+    document.getElementById('about').classList.add('show');
+  });
+  document.getElementById('btn-close').addEventListener('click', function () {
+    document.getElementById('about').classList.remove('show');
+  });
+  document.getElementById('about').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('show');
+  });
+
+  // -----------------------------------------------------------------------
+  // 11. Main loop
+  // -----------------------------------------------------------------------
+  var physicsMs = 0;
+  function update(stepMs) {
+    var t0 = performance.now();
+    state.time += stepMs / 1000;
+    updateAnchors(stepMs);
+    if (repulsorTimer > 0) {
+      repulsorTimer -= stepMs / 1000;
+      if (repulsorTimer <= 0) repulsor.intensity = 0;
+    }
+    if (state.running) sys.tick(stepMs / 1000);
+    physicsMs = lerp(physicsMs, performance.now() - t0, 0.12);
+
+    // phase:top event (like Medusae -> audioPhaseTop)
+    if (state.prevPhase < 0.985 && state.phase >= 0.985) playPulse();
+
+    if (state.time > state.expressionUntil) state.expression = 'smile';
+    if (state.time > state.messageUntil) {
+      document.getElementById('bubble').classList.add('hide');
+    }
+  }
+
+  var bubbleTimer = 7.5;
+  function render(dt, progress) {
+    updateDust(dt);
+    bubbleTimer -= dt / 1000;
+    if (bubbleTimer <= 0 && state.time > state.messageUntil) {
+      bubbleTimer = 9 + Math.random() * 5;
+      say(LINES[Math.floor(Math.random() * LINES.length)], 3.4);
+    }
+
+    // Position the speech bubble near the head (screen space)
+    var h = screenOf(rig.headCenter.x + 118, rig.headCenter.y - 108);
+    var el = document.getElementById('bubble');
+    el.style.left = clamp(h.x, 14, W - 260) + 'px';
+    el.style.top = clamp(h.y, 72, H - 150) + 'px';
+
+    var P = PALETTES[state.palette];
+    drawBackground(P);
+    drawCharacter(P, 1);
+    if (state.postFx) drawPostFx(P);
+
+    document.getElementById('st-particles').textContent = sys.points.length + ' + ' + dust.length;
+    document.getElementById('st-constraints').textContent = sys.constraints.length;
+    document.getElementById('st-physics').textContent = physicsMs.toFixed(2) + ' ms';
+  }
+
+  // Boot
+  buildRig();
+  resize();
+  // Warm up physics so the soft body settles before first frame
+  for (var w = 0; w < 40; w++) { state.time += 1 / 60; updateAnchors(1 / 60); sys.tick(1 / 60); }
+  state.time = 0;
+  say('白饭收下，大肥鱼吃得很香 🍚', 9);
+  var loop = new Looper(update, render, 1000 / 60);
+  loop.start();
+})();
+</script>
+</body>
+</html>
