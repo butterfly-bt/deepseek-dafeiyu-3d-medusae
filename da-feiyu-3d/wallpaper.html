@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>大肥鱼 · 深海动态壁纸</title>
+<style>
+  :root { --ink: #eaf4ff; --muted: #9db9df; --line: rgba(140, 200, 255, .24); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #050c21;
+    color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none; }
+  #stage { display: block; width: 100%; height: 100%; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+
+  /* subtle caustic light overlay, purely decorative */
+  .caustics { position: fixed; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+    opacity: .22; background:
+      radial-gradient(ellipse 38% 55% at 22% -8%, rgba(120, 200, 255, .35), transparent 70%),
+      radial-gradient(ellipse 30% 48% at 82% 4%, rgba(80, 160, 255, .22), transparent 72%);
+    animation: sway 16s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: translateX(-1.5%); } to { transform: translateX(1.5%); } }
+  .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(3, 9, 28, .52) 100%); }
+
+  .fade-ui { transition: opacity .6s ease, transform .6s ease; }
+  body.idle .fade-ui { opacity: 0; pointer-events: none; transform: translateY(6px); }
+  body.ui-locked .fade-ui { opacity: 1 !important; pointer-events: auto !important; transform: none !important; }
+
+  .brand { position: fixed; top: 24px; left: 28px; z-index: 5; pointer-events: none; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .22em; color: #d9ecff; }
+  .brand p { margin: 6px 0 0; font-size: 10px; letter-spacing: .16em; color: var(--muted); opacity: .8; }
+
+  .dock { position: fixed; left: 28px; bottom: 24px; z-index: 6; display: flex; align-items: center;
+    gap: 7px; flex-wrap: wrap; max-width: calc(100vw - 56px); }
+  .btn, select {
+    appearance: none; border: 1px solid var(--line); background: rgba(8, 20, 48, .52);
+    color: var(--ink); font-size: 11px; letter-spacing: .05em; padding: 6px 11px;
+    border-radius: 999px; cursor: pointer; backdrop-filter: blur(10px); font-family: inherit;
+    transition: border-color .2s, background .2s;
+  }
+  .btn:hover, select:hover { border-color: rgba(150, 210, 255, .7); background: rgba(30, 72, 140, .55); }
+  .btn.on { border-color: #7cc9ff; background: rgba(64, 138, 235, .35); }
+  .btn.primary { border-color: rgba(124, 201, 255, .55); background: rgba(64, 138, 235, .28); }
+  select { padding-right: 22px; }
+  select option { background: #10224a; color: #fff; }
+  a.btn { text-decoration: none; display: inline-block; }
+  .sep { width: 1px; height: 16px; background: var(--line); margin: 0 3px; }
+
+  #loader { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; background: #06112c;
+    transition: opacity .7s ease; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #load-text { font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+  .bar { width: 180px; height: 2px; background: rgba(140, 200, 255, .18); border-radius: 2px; overflow: hidden; }
+  #load-bar { height: 100%; width: 0%; background: #7cc9ff; transition: width .25s; }
+
+  #toast { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%) translateY(8px);
+    z-index: 8; padding: 8px 16px; font-size: 11.5px; letter-spacing: .05em; color: var(--ink);
+    background: rgba(10, 28, 66, .82); border: 1px solid var(--line); border-radius: 999px;
+    backdrop-filter: blur(10px); opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #about { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    background: rgba(3, 9, 26, .72); backdrop-filter: blur(8px); }
+  #about.show { display: flex; }
+  .card { max-width: 520px; width: calc(100vw - 40px); padding: 28px 30px; border-radius: 16px;
+    background: rgba(9, 24, 56, .94); border: 1px solid var(--line); line-height: 1.75; font-size: 12.5px; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; letter-spacing: .1em; }
+  .card p { margin: 8px 0; color: #c9dcf6; }
+  .card a { color: #8fd0ff; }
+  .card .fine { font-size: 11px; color: var(--muted); margin-top: 14px; }
+  .card .keys { font-size: 11.5px; color: var(--muted); background: rgba(255,255,255,.04);
+    padding: 10px 12px; border-radius: 8px; margin-top: 12px; }
+  .card button { margin-top: 16px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="caustics"></div>
+<div class="vignette"></div>
+
+<div class="brand fade-ui">
+  <h1>大肥鱼 · 深海壁纸</h1>
+  <p>DAFEIYU AMBIENT WALLPAPER · 3D</p>
+</div>
+
+<div class="dock fade-ui">
+  <button class="btn on" id="btn-rotate" title="自动旋转 (空格)">旋转</button>
+  <button class="btn" id="btn-clip" title="切换动作">动作 · 待机</button>
+  <button class="btn" id="btn-audio" title="环境音 (A)">音效</button>
+  <span class="sep"></span>
+  <select id="res" title="壁纸分辨率">
+    <option value="1920x1080">1920 × 1080</option>
+    <option value="2560x1440">2560 × 1440</option>
+    <option value="3840x2160">3840 × 2160 (4K)</option>
+  </select>
+  <button class="btn primary" id="btn-save" title="导出静态壁纸 (S)">保存壁纸</button>
+  <button class="btn" id="btn-full" title="全屏 (F)">全屏</button>
+  <span class="sep"></span>
+  <a class="btn" href="./index.html">3D 展厅 ↗</a>
+  <button class="btn" id="btn-about">关于</button>
+</div>
+
+<div id="toast"></div>
+
+<div id="loader">
+  <div id="load-text">正在载入深海大肥鱼…</div>
+  <div class="bar"><div id="load-bar"></div></div>
+</div>
+
+<div id="about">
+  <div class="card">
+    <h2>关于这张壁纸</h2>
+    <p>以 <a href="https://github.com/jpweeks/particulate-medusae" target="_blank" rel="noopener">particulate-medusae</a> 的深海浮沉艺术氛围为蓝本，使用 <a href="https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model" target="_blank" rel="noopener">PekolandBBQ</a> 发布的真实 Q 版大肥鱼 3D 模型构建的全屏动态壁纸。</p>
+    <p>鼠标拖拽可 360° 旋转，点击大肥鱼会冒出气泡；闲置时画面自动隐藏控件并缓慢自转，适合作为浏览器主页、副屏或桌面动态壁纸观看。点击「保存壁纸」可导出当前视角的高清 PNG 静态壁纸。</p>
+    <div class="keys">
+      快捷键：F 全屏 · 空格 暂停/恢复自转 · A 环境音 · S 保存壁纸 · R 重置视角 · H 锁定/隐藏控件<br>
+      构图参数：网址后加 <code>?side=right</code> 或 <code>?side=left</code> 可把角色放到屏幕一侧，给桌面图标留白；<code>?clip=sleep</code> 可指定初始动作。
+    </div>
+    <p class="fine">大肥鱼形象衍生自「溟月」（原型：上善无形）及 ZipZipPipe 女仆鲸鱼娘二创，非 DeepSeek 官方角色。模型与角色贴图由 PekolandBBQ 按 CC BY-NC-SA 4.0 发布；本站代码按 AGPL-3.0 分发；原水母作品 © Ash Weeks（The Artistic License 2.0）；Three.js 为 MIT License。</p>
+    <button class="btn" id="btn-close">关闭</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const CLIP_LABELS = {
+  idle: '待机', walk: '走动', read: '阅读', think: '思考', look: '看向一侧',
+  listen: '倾听', watch: '观看', fish: '钓鱼', water: '浇水', pet: '抚摸',
+  paint: '画画', write: '写字', play: '玩耍', swing: '荡秋千', contact: '互动',
+  yard: '庭院', bench: '长椅', 'bench-read': '长椅阅读', sleep: '睡觉',
+  hug: '拥抱', stroke: '轻抚', fetch: '取物', invite: '邀请'
+};
+const params = new URLSearchParams(location.search);
+const side = params.get('side');
+const canvas = document.getElementById('stage');
+const loaderEl = document.getElementById('loader');
+const loadText = document.getElementById('load-text');
+const loadBar = document.getElementById('load-bar');
+const toastEl = document.getElementById('toast');
+const btnClip = document.getElementById('btn-clip');
+
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a1c44, 0.024);
+
+// Baked deep-sea gradient background (also included in exported wallpaper PNG)
+function makeBg() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(512, 390, 40, 512, 512, 720);
+  rg.addColorStop(0, '#1d4a8c');
+  rg.addColorStop(0.38, '#102a5e');
+  rg.addColorStop(0.75, '#08183b');
+  rg.addColorStop(1, '#040a1e');
+  g.fillStyle = rg; g.fillRect(0, 0, 1024, 1024);
+  // faint god-rays
+  for (let i = 0; i < 5; i++) {
+    const x = 140 + i * 185;
+    const ray = g.createLinearGradient(x, 0, x + 120, 1024);
+    ray.addColorStop(0, 'rgba(150,210,255,0.07)');
+    ray.addColorStop(1, 'rgba(150,210,255,0)');
+    g.fillStyle = ray;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 70, 0); g.lineTo(x + 240, 1024); g.lineTo(x + 90, 1024);
+    g.closePath(); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+scene.background = makeBg();
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(33, innerWidth / innerHeight, 0.05, 100);
+const sideShift = side === 'left' ? 0.95 : side === 'right' ? -0.95 : 0;
+const HOME_POS = new THREE.Vector3(2.6 + sideShift * 0.35, 1.95, 5.5);
+const HOME_TARGET = new THREE.Vector3(sideShift, 1.18, 0);
+camera.position.copy(HOME_POS);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(HOME_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.enablePan = false;
+controls.rotateSpeed = 0.65;
+controls.zoomSpeed = 0.7;
+controls.minDistance = 2.4;
+controls.maxDistance = 9;
+controls.minPolarAngle = 0.25;
+controls.maxPolarAngle = Math.PI * 0.82;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.45;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xc7e4ff, 0x13234d, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 1.9);
+key.position.set(3.5, 6, 4.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+key.shadow.camera.left = -3; key.shadow.camera.right = 3;
+key.shadow.camera.top = 4; key.shadow.camera.bottom = -2;
+key.shadow.bias = -0.0005;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x7ec4ff, 0.9);
+fill.position.set(-4, 2.5, -2);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0x9fd8ff, 0.8);
+rim.position.set(0, 3, -5);
+scene.add(rim);
+
+// Glowing pedestal ring
+const discMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform float uTime; varying vec2 vUv;
+    void main(){
+      float r = length(vUv - 0.5) * 2.0;
+      float ring = smoothstep(0.76, 0.9, r) * (1.0 - smoothstep(0.92, 1.0, r));
+      float core = (1.0 - smoothstep(0.0, 0.95, r)) * 0.18;
+      float pulse = 0.84 + 0.16 * sin(uTime * 1.1);
+      vec3 col = mix(vec3(0.16,0.42,0.85), vec3(0.6,0.88,1.0), ring);
+      gl_FragColor = vec4(col, (core + ring * 0.48) * pulse);
+    }`
+});
+const disc = new THREE.Mesh(new THREE.CircleGeometry(1.45, 64), discMat);
+disc.rotation.x = -Math.PI * 0.5;
+disc.position.set(sideShift, 0.005, 0);
+scene.add(disc);
+
+// Soft halo behind character
+function radialTex(stops, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  stops.forEach(s => rg.addColorStop(s[0], s[1]));
+  g.fillStyle = rg; g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: radialTex([[0, 'rgba(120,195,255,0.4)'], [0.45, 'rgba(70,145,245,0.14)'], [1, 'rgba(70,145,245,0)']]),
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+}));
+halo.scale.set(5.0, 5.0, 1);
+halo.position.set(sideShift, 1.25, -1.3);
+scene.add(halo);
+
+// Ambient drifting dust
+const DUST_N = 1300;
+const dustPos = new Float32Array(DUST_N * 3);
+const dustSpeed = new Float32Array(DUST_N);
+for (let i = 0; i < DUST_N; i++) {
+  dustPos[i * 3] = (Math.random() - 0.5) * 10;
+  dustPos[i * 3 + 1] = Math.random() * 5.5;
+  dustPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+  dustSpeed[i] = 0.05 + Math.random() * 0.14;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+  map: radialTex([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(215,240,255,0.75)'], [0.65, 'rgba(140,200,255,0.2)'], [1, 'rgba(140,200,255,0)']], 64),
+  color: 0xd8efff, size: 0.07, transparent: true, opacity: 0.72,
+  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+}));
+scene.add(dust);
+
+// Click bubbles
+const bubbleTex = radialTex([[0, 'rgba(200,235,255,0.04)'], [0.62, 'rgba(170,220,255,0.12)'], [0.82, 'rgba(220,245,255,0.72)'], [1, 'rgba(220,245,255,0)']], 64);
+const bubbles = [];
+function spawnBubbles(x, y, z) {
+  for (let i = 0; i < 16; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: bubbleTex, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    const sz = 0.035 + Math.random() * 0.08;
+    sp.scale.set(sz, sz, 1);
+    sp.position.set(x + (Math.random() - 0.5) * 0.6, y + (Math.random() - 0.5) * 0.4, z + (Math.random() - 0.5) * 0.4);
+    scene.add(sp);
+    bubbles.push({ sp, vy: 0.35 + Math.random() * 0.55, vx: (Math.random() - 0.5) * 0.22, life: 1.6 + Math.random() * 1.2 });
+  }
+}
+
+const pivot = new THREE.Group();
+pivot.position.x = sideShift;
+scene.add(pivot);
+let model = null, mixer = null, clips = [], clipIndex = 0;
+let clockT = 0, pokeSpring = 0;
+
+function playClip(i) {
+  if (!mixer || !clips[i]) return;
+  clipIndex = i;
+  const action = mixer.clipAction(clips[i]);
+  if (model) mixer.stopAllAction();
+  action.reset().fadeIn(0.3).play();
+  btnClip.textContent = '动作 · ' + (CLIP_LABELS[clips[i].name] || clips[i].name);
+}
+
+const loader = new GLTFLoader();
+loader.load('./assets/大肥鱼.glb',
+  (gltf) => {
+    model = gltf.scene;
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true; o.receiveShadow = true;
+        if (Array.isArray(o.material)) o.material.forEach(m => { m.envMapIntensity = 0.85; });
+        else if (o.material) o.material.envMapIntensity = 0.85;
+      }
+    });
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 2.35 / (size.y || 1);
+    model.scale.setScalar(scale);
+    model.position.set(-(box.min.x + box.max.x) * 0.5 * scale, -box.min.y * scale,
+                       -(box.min.z + box.max.z) * 0.5 * scale);
+    pivot.add(model);
+    clips = gltf.animations || [];
+    if (clips.length) {
+      mixer = new THREE.AnimationMixer(model);
+      const wanted = params.get('clip');
+      const idx = wanted ? clips.findIndex(c => c.name === wanted) : 0;
+      playClip(idx >= 0 ? idx : 0);
+    }
+    loaderEl.classList.add('done');
+    setTimeout(() => { loaderEl.style.display = 'none'; }, 750);
+  },
+  (e) => {
+    const pct = e.total ? Math.round(e.loaded / e.total * 100) : 0;
+    loadBar.style.width = pct + '%';
+    loadText.textContent = `正在载入深海大肥鱼… ${pct}%`;
+  },
+  (err) => {
+    loadText.textContent = '模型加载失败，请确认 ./assets/大肥鱼.glb 存在';
+    console.error(err);
+  }
+);
+
+// Audio (WebAudio synthesized ocean hum)
+let audioCtx = null, master = null, audioOn = false;
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  master = audioCtx.createGain(); master.gain.value = 0.0;
+  master.connect(audioCtx.destination);
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine'; o.frequency.value = 62; g.gain.value = 0.03;
+  o.connect(g); g.connect(master); o.start();
+}
+function bubbleSound() {
+  if (!audioOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(220, t);
+  o.frequency.exponentialRampToValueAtTime(580, t + 0.16);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.28);
+}
+
+// Poke interaction (no text bubble — keep wallpaper clean)
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downX = 0, downY = 0;
+canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+canvas.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6 || !model) return;
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObject(model, true);
+  if (hit.length) {
+    pokeSpring = 1;
+    spawnBubbles(hit[0].point.x, hit[0].point.y, hit[0].point.z);
+    bubbleSound();
+  }
+});
+
+// UI buttons & shortcuts
+const btnRotate = document.getElementById('btn-rotate');
+const btnAudio = document.getElementById('btn-audio');
+function toggleRotate(on = !controls.autoRotate) {
+  controls.autoRotate = on;
+  btnRotate.classList.toggle('on', on);
+  toast(on ? '自动旋转已开启' : '自动旋转已暂停');
+}
+function toggleAudio(on = !audioOn) {
+  audioOn = on;
+  btnAudio.classList.toggle('on', on);
+  if (on) { initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }
+  if (master && audioCtx) master.gain.setTargetAtTime(on ? 0.6 : 0, audioCtx.currentTime, 0.15);
+  toast(on ? '深海环境音已开启' : '音效已关闭');
+}
+function toggleFull() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+function resetView() {
+  camera.position.copy(HOME_POS); controls.target.copy(HOME_TARGET); controls.update();
+  toast('视角已重置');
+}
+function saveWallpaper() {
+  const [w, h] = document.getElementById('res').value.split('x').map(Number);
+  const oldW = innerWidth, oldH = innerHeight;
+  const oldAspect = camera.aspect, oldPR = renderer.getPixelRatio();
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    canvas.toBlob((blob) => {
+      if (!blob) { toast('导出失败，请重试'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `大肥鱼壁纸-${w}x${h}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      toast(`已保存 ${w} × ${h} 壁纸 PNG`);
+    }, 'image/png');
+  } finally {
+    renderer.setPixelRatio(oldPR);
+    renderer.setSize(oldW, oldH, false);
+    camera.aspect = oldAspect;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+}
+btnRotate.addEventListener('click', () => toggleRotate());
+btnAudio.addEventListener('click', () => toggleAudio());
+btnClip.addEventListener('click', () => { if (clips.length) playClip((clipIndex + 1) % clips.length); });
+document.getElementById('btn-full').addEventListener('click', toggleFull);
+document.getElementById('btn-save').addEventListener('click', saveWallpaper);
+document.getElementById('btn-about').addEventListener('click', () => document.getElementById('about').classList.add('show'));
+document.getElementById('btn-close').addEventListener('click', () => document.getElementById('about').classList.remove('show'));
+document.getElementById('about').addEventListener('click', (e) => { if (e.target.id === 'about') e.target.classList.remove('show'); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { document.getElementById('about').classList.remove('show'); return; }
+  if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); toggleFull(); }
+  else if (k === ' ') { e.preventDefault(); toggleRotate(); }
+  else if (k === 'a') toggleAudio();
+  else if (k === 's') saveWallpaper();
+  else if (k === 'r') resetView();
+  else if (k === 'h') { document.body.classList.toggle('ui-locked'); toast(document.body.classList.contains('ui-locked') ? '控件已常显' : '控件自动隐藏'); }
+  else if (k === 'c' && clips.length) playClip((clipIndex + 1) % clips.length);
+});
+
+// Auto-hide UI like an ambient art piece
+let idleTimer = 0;
+function wakeUI() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (!document.body.classList.contains('ui-locked')) document.body.classList.add('idle');
+  }, 3200);
+}
+['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, wakeUI, { passive: true }));
+wakeUI();
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let lastFrame = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  clockT += dt;
+  controls.update();
+  if (mixer) mixer.update(dt);
+
+  pokeSpring *= Math.pow(0.06, dt);
+  pivot.position.y = Math.sin(clockT * 1.1) * 0.025;
+  const s = pokeSpring * 0.06;
+  pivot.scale.set(1 + s, 1 - s * 1.1, 1 + s);
+  pivot.rotation.z = Math.sin(clockT * 14) * pokeSpring * 0.04;
+
+  const arr = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_N; i++) {
+    arr[i * 3 + 1] += dustSpeed[i] * dt;
+    arr[i * 3] += Math.sin(clockT * 0.6 + i) * 0.0014;
+    if (arr[i * 3 + 1] > 5.5) arr[i * 3 + 1] = 0;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+  discMat.uniforms.uTime.value = clockT;
+
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.life -= dt;
+    b.sp.position.y += b.vy * dt;
+    b.sp.position.x += (b.vx + Math.sin(clockT * 3 + i) * 0.08) * dt;
+    b.sp.material.opacity = Math.max(0, Math.min(0.85, b.life * 0.7));
+    if (b.life <= 0) { scene.remove(b.sp); b.sp.material.dispose(); bubbles.splice(i, 1); }
+  }
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
