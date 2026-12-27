@@ -9,7 +9,7 @@
 - 许可：**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**
   https://creativecommons.org/licenses/by-nc-sa/4.0/
 - 署名：DeepSeek 鲸鱼女仆 · 标准版 / 角色原型 **上善无形**（https://space.bilibili.com/4456176），DeepSeek 元素与女仆装设计 **ZipZipPipe**（https://www.pixiv.net/users/18604994），3D 改编 **AI Girls 3D**（Tripo）。非官方同人作品，限非商业使用；分享改作须沿用同一许可并注明修改。
-- 本仓库对模型进行了减面与贴图压缩以便网页实时渲染，未改动角色造型与配色。
+- 本仓库对模型进行了减面与贴图压缩以便网页实时渲染，未改动角色造型与配色；并基于网页版衍生出 `da-feiyu-3d/assets/deepseek-mini-web.glb`（Q 版头身比缩放、正面朝向烘焙与顶点分区权重，造型与贴图未替换），该衍生文件同样按 CC BY-NC-SA 4.0 分发。
 
 ## 2. 大肥鱼 Q 版 3D 模型
 
@@ -18,7 +18,7 @@
 - 许可：**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**
   https://creativecommons.org/licenses/by-nc-sa/4.0/
 - 形象源流：原型「溟月」由**上善无形**创作；女仆鲸鱼娘二创由 **ZipZipPipe** 设计；Q 版 3D 模型由 **PekolandBBQ** 制作并发布。属社区二创，非 DeepSeek 官方角色。
-- 本仓库仅原样再分发模型文件，未修改模型网格、贴图或骨骼数据。
+- 本仓库原样再分发 `大肥鱼.glb`，并从中提取 16 套关节/表情关键帧至 `da-feiyu-3d/assets/mini-anim.json` 用于驱动标准版迷你模型；原模型网格、贴图与骨骼数据未修改。
 
 ## 3. 原软体水母项目
 
