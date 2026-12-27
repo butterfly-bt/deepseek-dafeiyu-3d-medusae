@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>DeepSeek 鲸鱼女仆 · 标准版 | 3D 可旋转展厅</title>
+<style>
+  :root {
+    --ink: #f0f6ff; --muted: #a4bfe4; --line: rgba(146, 198, 255, .28);
+    --panel: rgba(9, 21, 49, .68); --accent: #86cbff; --gold: #e8c98b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 36%, #1a3e78 0%, #0d224d 42%, #050c20 100%);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #stage { display: block; width: 100%; height: 100%; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+
+  .title { position: fixed; top: 22px; left: 26px; z-index: 6; pointer-events: none; }
+  .title h1 { margin: 0; font-size: 22px; letter-spacing: .06em; display: flex; align-items: baseline; gap: 10px; }
+  .title h1 small { font-size: 10.5px; letter-spacing: .18em; color: var(--gold); font-weight: 500; }
+  .title p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+
+  .badge {
+    position: fixed; top: 22px; right: 26px; z-index: 6;
+    font-size: 11px; letter-spacing: .05em; color: var(--muted);
+    border: 1px solid var(--line); background: var(--panel);
+    border-radius: 999px; padding: 6px 13px; backdrop-filter: blur(10px);
+  }
+  .badge b { color: var(--ink); font-weight: 600; }
+
+  .dock { position: fixed; right: 22px; bottom: 22px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .dock-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); font-size: 11.5px; letter-spacing: .04em;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); font-family: inherit;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .btn:hover { border-color: rgba(160, 215, 255, .8); }
+  .btn.on { border-color: var(--accent); background: rgba(64, 138, 235, .32); box-shadow: 0 0 14px rgba(92, 176, 255, .3); }
+  .btn kbd { font: inherit; font-size: 9px; color: var(--muted); margin-left: 4px; }
+
+  .stats {
+    position: fixed; left: 26px; bottom: 22px; z-index: 6;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; min-width: 198px; font-size: 11px; color: var(--muted);
+    line-height: 1.7; backdrop-filter: blur(10px);
+  }
+  .stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats .row { display: flex; justify-content: space-between; gap: 18px; }
+
+  .hint {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 5;
+    font-size: 11px; color: rgba(205, 228, 255, .64); letter-spacing: .08em; pointer-events: none;
+  }
+  .bubble {
+    position: fixed; z-index: 5; pointer-events: none; max-width: 250px;
+    padding: 9px 14px; border-radius: 18px; background: #f8fbff; color: #1b3464;
+    border: 2px solid #6c9ee8; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 28px rgba(10, 34, 88, .35);
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 24px; bottom: -11px; width: 14px; height: 14px;
+    background: #f8fbff; border-right: 2px solid #6c9ee8; border-bottom: 2px solid #6c9ee8;
+    transform: rotate(45deg);
+  }
+  .bubble.hide { display: none; }
+
+  .loader {
+    position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(ellipse at 50% 45%, #14346a, #050c21 75%);
+    transition: opacity .5s;
+  }
+  .loader.done { opacity: 0; pointer-events: none; }
+  .loader h2 { margin: 0; font-size: 20px; letter-spacing: .1em; }
+  .loader p { margin: 0; font-size: 12px; color: var(--muted); }
+  .bar { width: min(320px, 70vw); height: 4px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #5cb0ff, #e8c98b); transition: width .2s; }
+  .loader a { color: #8fd0ff; font-size: 12px; }
+
+  .modal-wrap {
+    position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+    background: rgba(3, 9, 26, .68); backdrop-filter: blur(6px);
+  }
+  .modal-wrap.show { display: flex; }
+  .modal {
+    width: min(560px, calc(100vw - 36px)); max-height: 82vh; overflow: auto;
+    background: linear-gradient(160deg, #11224c, #09132e);
+    border: 1px solid rgba(145, 198, 255, .34); border-radius: 18px;
+    padding: 24px 26px; line-height: 1.75; font-size: 13px; color: #c8dcf8;
+  }
+  .modal h2 { margin: 0 0 6px; color: #fff; font-size: 19px; }
+  .modal h3 { margin: 16px 0 6px; color: var(--gold); font-size: 13px; }
+  .modal p { margin: 6px 0; }
+  .modal a { color: #8fd0ff; }
+  .modal .close { float: right; cursor: pointer; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); border-radius: 8px; padding: 3px 10px; font-size: 12px; }
+  .modal .fine { font-size: 11px; color: #93add2; }
+  .modal ul { margin: 6px 0; padding-left: 18px; }
+  .modal li { margin: 3px 0; }
+  .modal code { color: #e8c98b; }
+
+  @media (max-width: 720px) {
+    .title { top: 14px; left: 14px; } .title h1 { font-size: 17px; }
+    .badge { display: none; }
+    .stats { left: 12px; bottom: 12px; font-size: 10px; min-width: 160px; padding: 8px 10px; }
+    .dock { right: 10px; bottom: 12px; } .btn { padding: 6px 9px; font-size: 10.5px; }
+    .hint { display: none; }
+  }
+</style>
+<script type="importmap">
+{"imports": {
+  "three": "./vendor/three.module.js",
+  "three/addons/": "./vendor/"
+}}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="title">
+  <h1>DeepSeek 鲸鱼女仆 · 标准版 <small>WHALE MAID · CLASSIC</small></h1>
+  <p>真实 GLB 模型 · 鼠标拖拽 360° 旋转 · 裙边金结与背后鲸尾</p>
+</div>
+<div class="badge">来源：<b>dora2114/ai-girls-3d</b> · <b>标准比例</b> · CC BY-NC-SA 4.0</div>
+
+<div id="bubble" class="bubble hide">转到背后看看我的鲸尾吧 🐳</div>
+
+<div class="stats">
+  <div class="row"><span>网页三角面</span><b id="st-tris">—</b></div>
+  <div class="row"><span>原始三角面</span><b>4,996,674</b></div>
+  <div class="row"><span>网格 / 贴图</span><b id="st-parts">—</b></div>
+  <div class="row"><span>视角</span><b id="st-view">正面 Front</b></div>
+  <div class="row"><span>帧率</span><b id="st-fps">—</b></div>
+</div>
+
+<div class="hint">左键拖拽 360° 旋转 · 滚轮缩放 · 点击模型互动</div>
+
+<div class="dock">
+  <div class="dock-row">
+    <button class="btn" data-view="front">正面</button>
+    <button class="btn" data-view="side">侧面</button>
+    <button class="btn" data-view="back">背面</button>
+    <button class="btn" data-view="top">俯视</button>
+  </div>
+  <div class="dock-row">
+    <button class="btn" id="btn-rotate">自动旋转<kbd>R</kbd></button>
+    <button class="btn on" id="btn-dust">浮尘<kbd>U</kbd></button>
+    <button class="btn on" id="btn-glow">光效<kbd>P</kbd></button>
+    <button class="btn" id="btn-wire">线框<kbd>W</kbd></button>
+  </div>
+  <div class="dock-row">
+    <button class="btn" id="btn-save">存壁纸<kbd>S</kbd></button>
+    <button class="btn" id="btn-reset">重置视角</button>
+    <button class="btn" id="btn-about">关于</button>
+  </div>
+</div>
+
+<div class="loader" id="loader">
+  <h2>DeepSeek 鲸鱼女仆 · 标准版</h2>
+  <p id="load-text">正在加载 3D 模型…</p>
+  <div class="bar"><i id="load-bar"></i></div>
+  <a href="https://github.com/dora2114/ai-girls-3d" target="_blank" rel="noopener">模型源仓库 ↗</a>
+</div>
+
+<div class="modal-wrap" id="about">
+  <div class="modal">
+    <button class="close" id="btn-close">关闭</button>
+    <h2>关于这个模型</h2>
+    <p>本页使用 <a href="https://github.com/dora2114/ai-girls-3d" target="_blank" rel="noopener">dora2114/ai-girls-3d</a> 的 <code>deepseek-classic.glb</code>（DeepSeek 鲸鱼女仆 · 标准版，4,996,674 三角面、4096² 贴图、静态无骨骼）。为便于浏览器实时 360° 旋转，仓库内使用经减面与贴图压缩的 <code>deepseek-classic-web.glb</code>（224,835 三角面、2048² 贴图），保留完整造型与配色。</p>
+    <p>深海浮尘、光晕地台与点击互动延续自 <a href="https://github.com/jpweeks/particulate-medusae" target="_blank" rel="noopener">jpweeks/particulate-medusae</a> 的软体水母艺术装置。</p>
+    <h3>操作</h3>
+    <ul>
+      <li>左键拖拽 360° 环绕 · 滚轮缩放 · 四向快捷视角（正面/侧面/背面/俯视）</li>
+      <li>快捷键 <code>R</code> 自动旋转 · <code>U</code> 浮尘 · <code>P</code> 光效 · <code>W</code> 线框 · <code>S</code> 导出 2K PNG 壁纸 · <code>1~4</code> 切换视角</li>
+      <li>点击模型可互动，角色会轻轻弹动并说话</li>
+    </ul>
+    <h3>其他版本</h3>
+    <p><a href="./wallpaper.html">Q 版大肥鱼 · 全屏动态壁纸 ↗</a> · <a href="./index.html">Q 版大肥鱼 · 3D 动画展厅 ↗</a> · <a href="../da-feiyu-medusae/2d-sim.html">2D Verlet 软体粒子模拟 ↗</a></p>
+    <h3>署名与许可</h3>
+    <p class="fine">DeepSeek 鲸鱼女仆 · 标准版 / 角色原型 上善无形（<a href="https://space.bilibili.com/4456176" target="_blank" rel="noopener">bilibili</a>），DeepSeek 元素与女仆装设计 ZipZipPipe（<a href="https://www.pixiv.net/users/18604994" target="_blank" rel="noopener">pixiv</a>），3D 改编 AI Girls 3D（Tripo） / 依 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 发布，非官方同人作品，限非商业使用。原软体水母作品 © Ash Weeks，The Artistic License 2.0；场景代码按 AGPL-3.0 分发。</p>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const LINES = [
+  '转到背后看看我的鲸尾吧 🐳',
+  '裙边这一圈金色蝴蝶结，我很喜欢～',
+  '我是标准版的大肥鱼哦，不是 Q 版～',
+  '白饭（Token）管够的话，可以转一整天✨',
+  '女仆装是 ZipZipPipe 老师设计的呢',
+  '呆毛晃起来了吗？那是鲸鱼的雷达 📡'
+];
+const VIEWS = {
+  front: { pos: [4.15, 1.55, 0.85], label: '正面 Front' },
+  side:  { pos: [0.3, 1.55, 4.3], label: '侧面 Side' },
+  back:  { pos: [-4.15, 1.55, -0.85], label: '背面 Back' },
+  top:   { pos: [1.8, 4.5, 2.3], label: '俯视 Top' }
+};
+const TARGET = new THREE.Vector3(0, 1.18, 0);
+const VIEW_BYTES = 8326020;
+
+const canvas = document.getElementById('stage');
+const loaderEl = document.getElementById('loader');
+const loadText = document.getElementById('load-text');
+const loadBar = document.getElementById('load-bar');
+const bubbleEl = document.getElementById('bubble');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b1e45, 0.018);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.5;
+
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(...VIEWS.front.pos);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.enablePan = false;
+controls.rotateSpeed = 0.85;
+controls.zoomSpeed = 0.85;
+controls.minDistance = 1.8;
+controls.maxDistance = 10;
+controls.minPolarAngle = 0.12;
+controls.maxPolarAngle = Math.PI * 0.9;
+controls.autoRotateSpeed = 1.35;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xd2e8ff, 0x13234d, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.9);
+key.position.set(3.5, 6, 4.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+key.shadow.camera.left = -3; key.shadow.camera.right = 3;
+key.shadow.camera.top = 4; key.shadow.camera.bottom = -2;
+key.shadow.bias = -0.0005;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x8acaff, 0.85); fill.position.set(-4, 2.5, -2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfe0ff, 0.8); rim.position.set(0, 3, -5); scene.add(rim);
+
+// Glowing deep-sea stage disc
+const discGeo = new THREE.CircleGeometry(1.6, 64);
+const discMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform float uTime; varying vec2 vUv;
+    void main(){
+      float r = length(vUv - 0.5) * 2.0;
+      float ring = smoothstep(0.78, 0.92, r) * (1.0 - smoothstep(0.94, 1.0, r));
+      float core = (1.0 - smoothstep(0.0, 0.95, r)) * 0.22;
+      float pulse = 0.82 + 0.18 * sin(uTime * 1.4);
+      vec3 col = mix(vec3(0.16,0.42,0.85), vec3(0.92,0.79,0.55), ring * 0.65);
+      gl_FragColor = vec4(col, (core + ring * 0.55) * pulse);
+    }`
+});
+const disc = new THREE.Mesh(discGeo, discMat);
+disc.rotation.x = -Math.PI * 0.5;
+disc.position.y = 0.005;
+scene.add(disc);
+
+function radialTex(stops, size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(size/2, size/2, 4, size/2, size/2, size/2);
+  stops.forEach(([p, col]) => rg.addColorStop(p, col));
+  g.fillStyle = rg; g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: radialTex([[0,'rgba(130,195,255,0.38)'],[0.45,'rgba(70,145,245,0.14)'],[1,'rgba(70,145,245,0)']], 256),
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+}));
+halo.scale.set(5, 5, 1); halo.position.set(0, 1.3, -1.3); scene.add(halo);
+
+// Ambient dust, echoing Dust.js of particulate-medusae
+const DUST_N = 1100;
+const dustPos = new Float32Array(DUST_N * 3);
+const dustSpeed = new Float32Array(DUST_N);
+for (let i = 0; i < DUST_N; i++) {
+  dustPos[i * 3] = (Math.random() - 0.5) * 9;
+  dustPos[i * 3 + 1] = Math.random() * 5;
+  dustPos[i * 3 + 2] = (Math.random() - 0.5) * 9;
+  dustSpeed[i] = 0.06 + Math.random() * 0.16;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+  map: radialTex([[0,'rgba(255,255,255,1)'],[0.25,'rgba(215,240,255,0.75)'],[0.65,'rgba(140,200,255,0.2)'],[1,'rgba(140,200,255,0)']], 64),
+  color: 0xd8efff, size: 0.075, transparent: true, opacity: 0.78,
+  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+}));
+scene.add(dust);
+
+const pivot = new THREE.Group();
+scene.add(pivot);
+let model = null, wireframe = false;
+const materials = [];
+
+new GLTFLoader().load(
+  './assets/deepseek-classic-web.glb',
+  (gltf) => {
+    model = gltf.scene;
+    let triCount = 0, meshCount = 0;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      meshCount++;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const g = o.geometry;
+      if (g && g.index) triCount += g.index.count / 3;
+      else if (g && g.attributes.position) triCount += g.attributes.position.count / 3;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (!m) return; m.envMapIntensity = 0.85; materials.push(m); });
+    });
+    // Normalize to ~2.45 units tall with feet at y = 0
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 2.45 / (size.y || 1);
+    model.scale.setScalar(scale);
+    model.position.set(-(box.min.x + box.max.x) * 0.5 * scale, -box.min.y * scale,
+                       -(box.min.z + box.max.z) * 0.5 * scale);
+    pivot.add(model);
+
+    document.getElementById('st-tris').textContent = Math.round(triCount).toLocaleString();
+    document.getElementById('st-parts').textContent = meshCount + ' / 1 (2K)';
+    loaderEl.classList.add('done');
+    setTimeout(() => { loaderEl.style.display = 'none'; }, 550);
+    say('转到背后看看我的鲸尾吧 🐳', 4.5);
+  },
+  (e) => {
+    // GitHub Pages gzip: e.total is compressed; use decompressed actual size as denominator
+    const expected = Math.max(e.total || 0, VIEW_BYTES);
+    const pct = Math.min(99, Math.round(e.loaded / expected * 100));
+    loadBar.style.width = pct + '%';
+    loadText.textContent = `正在加载标准版 3D 模型… ${pct}%`;
+  },
+  (err) => {
+    loadText.innerHTML = '模型加载失败，请确认 <code>assets/deepseek-classic-web.glb</code> 存在。<br><a href="https://github.com/dora2114/ai-girls-3d/releases/tag/v1.0.0">前往模型发布页 ↗</a>';
+    loadBar.style.width = '0%';
+    console.error(err);
+  }
+);
+
+// Speech bubble + synthesized bubble sound
+let messageUntil = 0, clockT = 0;
+function say(text, dur) {
+  bubbleEl.textContent = text;
+  bubbleEl.classList.remove('hide');
+  messageUntil = clockT + (dur || 3.5);
+}
+let audioCtx = null, master = null, audioOn = false;
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  master = audioCtx.createGain(); master.gain.value = 0.6; master.connect(audioCtx.destination);
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine'; o.frequency.value = 68; g.gain.value = 0.03;
+  o.connect(g); g.connect(master); o.start();
+}
+function bubbleSound() {
+  if (!audioOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(210, t);
+  o.frequency.exponentialRampToValueAtTime(560, t + 0.15);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.27);
+}
+
+// Click to poke
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downX = 0, downY = 0, pokeSpring = 0;
+const projVec = new THREE.Vector3();
+canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+canvas.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6 || !model) return;
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  if (raycaster.intersectObject(model, true).length) {
+    pokeSpring = 1;
+    bubbleSound();
+    say(LINES[Math.floor(Math.random() * LINES.length)], 3.5);
+  }
+});
+
+// Smooth view transition
+let viewAnim = null;
+function setView(name) {
+  const v = VIEWS[name]; if (!v) return;
+  viewAnim = {
+    from: camera.position.clone(),
+    to: new THREE.Vector3(...v.pos),
+    fromT: controls.target.clone(),
+    t: 0
+  };
+  document.getElementById('st-view').textContent = v.label;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+}
+
+// UI bindings
+function bind(id, key, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', () => fn(el.classList.toggle('on')));
+  if (key) window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+    if (e.key.toLowerCase() === key.toLowerCase()) { e.preventDefault(); fn(el.classList.toggle('on')); }
+  });
+}
+bind('btn-rotate', 'r', (on) => { controls.autoRotate = on; });
+bind('btn-dust', 'u', (on) => { dust.visible = on; });
+bind('btn-glow', 'p', (on) => { halo.visible = on; disc.visible = on; });
+bind('btn-wire', 'w', (on) => { wireframe = on; materials.forEach(m => { m.wireframe = on; }); });
+
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+document.getElementById('btn-reset').addEventListener('click', () => setView('front'));
+document.getElementById('btn-about').addEventListener('click', () => document.getElementById('about').classList.add('show'));
+document.getElementById('btn-close').addEventListener('click', () => document.getElementById('about').classList.remove('show'));
+document.getElementById('about').addEventListener('click', (e) => { if (e.target.id === 'about') e.target.classList.remove('show'); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.getElementById('about').classList.remove('show');
+  const map = { '1':'front', '2':'side', '3':'back', '4':'top' };
+  if (map[e.key]) setView(map[e.key]);
+  if (e.key.toLowerCase() === 's' && !(e.target && e.target.tagName === 'INPUT')) saveWallpaper();
+});
+
+function saveWallpaper() {
+  renderer.render(scene, camera);
+  const out = document.createElement('canvas');
+  out.width = 1920; out.height = 1080;
+  const g = out.getContext('2d');
+  const bg = g.createRadialGradient(960, 390, 60, 960, 390, 1000);
+  bg.addColorStop(0, '#1a3e78'); bg.addColorStop(0.45, '#0d224d'); bg.addColorStop(1, '#050c20');
+  g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
+  const prevW = innerWidth, prevH = innerHeight, prevPR = renderer.getPixelRatio();
+  renderer.setPixelRatio(1);
+  renderer.setSize(1920, 1080, false);
+  camera.aspect = 1920 / 1080; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  g.drawImage(canvas, 0, 0, 1920, 1080);
+  renderer.setPixelRatio(prevPR);
+  renderer.setSize(prevW, prevH, false);
+  camera.aspect = prevW / prevH; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.download = 'deepseek-classic-wallpaper-1920x1080.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+  say('壁纸已保存为 1920×1080 PNG ✨', 3);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let lastFrame = performance.now(), fpsAvg = 60;
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  clockT += dt;
+
+  if (viewAnim) {
+    viewAnim.t = Math.min(1, viewAnim.t + dt * 2.2);
+    const k = 1 - Math.pow(1 - viewAnim.t, 3);
+    camera.position.lerpVectors(viewAnim.from, viewAnim.to, k);
+    controls.target.lerpVectors(viewAnim.fromT, TARGET, k);
+    if (viewAnim.t >= 1) viewAnim = null;
+  }
+  controls.update();
+
+  pokeSpring *= Math.pow(0.06, dt);
+  pivot.position.y = Math.sin(clockT * 1.25) * 0.016;
+  const s = pokeSpring * 0.055;
+  pivot.scale.set(1 + s, 1 - s * 1.1, 1 + s);
+  pivot.rotation.z = Math.sin(clockT * 14) * pokeSpring * 0.035;
+
+  const arr = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_N; i++) {
+    arr[i * 3 + 1] += dustSpeed[i] * dt;
+    arr[i * 3] += Math.sin(clockT * 0.7 + i) * 0.0015;
+    if (arr[i * 3 + 1] > 5) arr[i * 3 + 1] = 0;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+  discMat.uniforms.uTime.value = clockT;
+
+  if (clockT > messageUntil) bubbleEl.classList.add('hide');
+  if (model) {
+    projVec.set(0, 2.08, 0).applyMatrix4(pivot.matrixWorld).project(camera);
+    const x = (projVec.x * 0.5 + 0.5) * innerWidth + 118;
+    const y = (-projVec.y * 0.5 + 0.5) * innerHeight - 22;
+    bubbleEl.style.left = Math.max(12, Math.min(innerWidth - 260, x)) + 'px';
+    bubbleEl.style.top = Math.max(68, Math.min(innerHeight - 140, y)) + 'px';
+  }
+
+  fpsAvg = fpsAvg * 0.92 + (1 / Math.max(dt, 0.001)) * 0.08;
+  document.getElementById('st-fps').textContent = fpsAvg.toFixed(0) + ' fps';
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
