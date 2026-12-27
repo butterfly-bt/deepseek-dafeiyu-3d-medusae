@@ -1,15 +1,17 @@
 # 大肥鱼 3D · 深海动态壁纸 & 可旋转展厅
 
-以 [jpweeks/particulate-medusae](https://github.com/jpweeks/particulate-medusae) 的深海粒子软体艺术架构为蓝本，使用 [PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model](https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model) 发布的真实 Q 版「大肥鱼」GLB 模型（蓝鲸女仆，含多段动画）制作的两个独立在线页面，并保留了最初的 2D Verlet 软体粒子模拟版。
+以 [jpweeks/particulate-medusae](https://github.com/jpweeks/particulate-medusae) 的深海粒子软体艺术架构为蓝本，使用 [PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model](https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model) 发布的真实 Q 版「大肥鱼」GLB 模型（蓝鲸女仆，含多段动画）制作的全屏壁纸站与 3D 展厅，并保留了最初的 2D Verlet 软体粒子模拟版。另保留两个基于标准模型的**失败品**页面，仅作存档对照，不推荐使用。
 
 > 大肥鱼形象源自「溟月」（原型作者：上善无形）及 ZipZipPipe 的女仆鲸鱼娘二创，属社区非官方形象，非 DeepSeek 官方角色。
 
-## 两个在线页面
+## 在线页面（共 4 个，与还原前数量一致）
 
-| 页面 | 地址（GitHub Pages） | 说明 |
+| 页面 | 地址（GitHub Pages） | 状态与说明 |
 |---|---|---|
-| **深海动态壁纸站**（根目录入口） | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/ | 仿原作 Medusae 的全屏沉浸式艺术页：无面板、控件闲置自动隐藏、缓慢自转、浮尘与光束、点击冒气泡，可一键导出 1080P / 2K / 4K PNG 壁纸 |
-| **3D 可旋转展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/index.html | 带动画菜单、性能统计、光效与音效开关的完整交互展厅 |
+| **深海动态壁纸站**（根目录入口） | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/ | ✅ 正式版：仿原作 Medusae 的全屏沉浸式艺术页，无面板、控件闲置自动隐藏、缓慢自转、浮尘与光束、点击冒气泡，可一键导出 1080P / 2K / 4K PNG 壁纸 |
+| **Q 版 3D 动画展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/index.html | ✅ 正式版：真实 Q 版 GLB，16 段原生骨骼动画菜单、性能统计、光效与音效开关 |
+| **DeepSeek 标准版展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/deepseek-classic.html | ❌ **失败品（已废弃）**：标准版静态网格无骨骼、无表情，仅作存档对照，页面顶部已标注 |
+| **DeepSeek 迷你动作版** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/deepseek-mini.html | ❌ **失败品（已废弃）**：分区权重重定向存在表情错位与动作撕裂，仅作存档对照，页面顶部已标注 |
 
 ![大肥鱼 3D 展厅](da-feiyu-3d/preview-3d.png)
 
@@ -31,6 +33,12 @@ da-feiyu-3d/
   vendor/                       # 本地化 Three.js r183 及 GLTFLoader / OrbitControls / RoomEnvironment
   preview-3d.png                # 展厅正面预览图
   preview-rotated.png           # 拖拽旋转后的预览图
+  deepseek-classic.html         # 【失败品】标准版静态展厅（无骨骼/表情，仅存档）
+  deepseek-mini.html            # 【失败品】迷你动作版（表情错位/动作撕裂，仅存档）
+  assets/deepseek-classic-web.glb # 【失败品】标准版轻量化 GLB（7.94 MB）
+  assets/deepseek-mini-web.glb  # 【失败品】Q 版小型化标准模型（9.12 MB）
+  assets/mini-anim.json         # 【失败品】提取的 16 套关节与表情关键帧（1.24 MB）
+  preview-classic.png / -back.png / preview-mini.png # 【失败品】存档预览图
 da-feiyu-medusae/
   index.html                    # 旧入口跳转页
   2d-sim.html                   # 2D Verlet 软体粒子模拟版（单文件离线可运行）
@@ -45,8 +53,10 @@ LICENSE                         # AGPL-3.0
 
 ```bash
 python -m http.server 8765
-# 壁纸站 http://127.0.0.1:8765/da-feiyu-3d/wallpaper.html
-# 展厅   http://127.0.0.1:8765/da-feiyu-3d/index.html
+# 壁纸站   http://127.0.0.1:8765/da-feiyu-3d/wallpaper.html
+# Q版展厅  http://127.0.0.1:8765/da-feiyu-3d/index.html
+# 失败品   http://127.0.0.1:8765/da-feiyu-3d/deepseek-classic.html
+# 失败品   http://127.0.0.1:8765/da-feiyu-3d/deepseek-mini.html
 ```
 
 模型、贴图与 Three.js 依赖均已本地化，**运行时无需联网**。2D 版 `da-feiyu-medusae/2d-sim.html` 为单文件，可直接双击打开。
