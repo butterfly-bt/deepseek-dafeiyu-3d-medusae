@@ -1,7 +1,7 @@
 {
   "version": 2,
   "default": "dafeiyu-chibi",
-  "description": "统一角色注册表：含 Q 版大肥鱼正式版、DeepSeek 标准版静态对照与绑定版、DeepSeek 小比例、ChatGPT Q 版适配骨架，以及预留槽位。",
+  "description": "统一角色注册表（schema v2 / release 1.2.0）：含 Q 版大肥鱼正式版、DeepSeek 标准版静态对照与绑定版、DeepSeek 小比例、ChatGPT Q 版适配骨架，以及预留槽位；1.2.0 起三套自制骨架改为按部件显式权重并重烘焙 23 段动作，Q 版修复待机眨眼贴图与原生表情轨道。",
   "characters": [
     {
       "id": "dafeiyu-chibi",
@@ -10,7 +10,7 @@
       "subtitle": "蓝鲸女仆 · 二头身 · 16 段原生动画 + 4 组原生表情网格",
       "status": "active",
       "url": "./assets/大肥鱼.glb",
-      "expectedBytes": 24565076,
+      "expectedBytes": 23459492,
       "source": "PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model (v1.0.2)",
       "sourceUrl": "https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model",
       "license": "CC BY-NC-SA 4.0",
@@ -27,7 +27,11 @@
         "expressionCount": 6,
         "nativeAnimations": 16,
         "customAnimations": true,
-        "staticOnly": false
+        "staticOnly": false,
+        "expressionSupport": "待机仅显示 neutral 的 WhaleFace；自动眨眼切原生 Blink 网格（贴图已修复：闭眼睑区域取自 Smile，去除蓝白眼球残影）保持 140ms 后恢复；待机中禁止切到 ClosedEyes/surprised 子集；原生动画里 WhaleFace/FaceInk/表情网格的全部 TRS 轨道已在引擎侧清洗",
+        "textureFix": "Blink(tex#3) / ClosedEyes(tex#2) 眼球残影修复（与 Smile 同 UV 的闭眼睑合成）",
+        "weightBinding": "原始 197 节点层级（第三方模型，未改权重）",
+        "blinkDurationMs": 140
       },
       "normalizeHeight": 2.35,
       "views": {
@@ -43,7 +47,7 @@
         ],
         "back": [
           -2.9,
-          2.0,
+          2,
           -4.6
         ],
         "top": [
@@ -82,7 +86,8 @@
           "happy": "Smile",
           "shy": "SmileBlink",
           "sleepy": "ClosedEyes"
-        }
+        },
+        "blinkDurationMs": 140
       },
       "clipLabels": {
         "idle": "待机 Idle",
@@ -170,22 +175,22 @@
         "front": [
           4.15,
           1.65,
-          0.0
+          0
         ],
         "side": [
-          0.0,
+          0,
           1.65,
           -4.15
         ],
         "back": [
           -4.15,
           1.65,
-          0.0
+          0
         ],
         "top": [
           1.8,
           5.6,
-          1.0
+          1
         ]
       },
       "target": [
@@ -205,14 +210,14 @@
       "subtitle": "鲸鱼女仆 · 标准比例 · 31 骨自制骨架 · 23 段重定向动作 · 中性无笑容底图",
       "status": "active",
       "url": "./assets/deepseek-classic-rigged.glb",
-      "expectedBytes": 13787524,
+      "expectedBytes": 13787624,
       "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
       "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
       "license": "CC BY-NC-SA 4.0",
       "licenseNote": "角色原型 上善无形，女仆二设 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、无笑容底图、自制骨架与动作重定向",
       "capabilities": {
         "skeleton": true,
-        "skeletonDetail": "31 骨自制人形骨架（Root/Hips/Spine/Chest/Neck/Head/双臂双手/双腿双脚/鲸尾/头发/四象限裙摆）；UV 缝焊接 + 测地热扩散自动权重 + 手工刷重归一化，标准 JOINTS_0/WEIGHTS_0",
+        "skeletonDetail": "31 骨自制人形骨架（Root/Hips/Spine/Chest/Neck/Head/双臂双手/双腿双脚/鲸尾/头发/四象限裙摆）；按拓扑/部件显式权重：头发→Head+HairBack/HairTip/HairL/HairR、手腕手→Elbow*/Hand*（袖口环按半径与裙摆分离）、裙摆→Hips+SkirtF/B/L/R 象限、鲸尾→WhaleTail/TailBend/Flukes（已修正到 -Z 真实几何一侧）、腿脚→Leg*/Knee*/Foot*；每顶点 Top-4 归一化，无跨部件骨污染",
         "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
         "morphTargets": false,
         "nativeExpressionMeshes": [],
@@ -221,33 +226,36 @@
         "nativeAnimations": 16,
         "customAnimations": false,
         "retargetedAnimations": 23,
-        "actionSource": "Q 版 16 段原生语义重定向（+Z→+X 朝向共轭校正、slerp）+ 7 段自制动作，四元数限位（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "actionSource": "Q 版 16 段原生语义重定向（+Z→+X 朝向共轭校正、slerp、关节限位）+ 7 段自制动作，全部按新权重重新烘焙（23 段已烘焙进 GLB）",
         "staticOnly": false,
         "triangles": 224835,
         "bones": 31,
-        "bakedCustomAnimations": true
+        "bakedCustomAnimations": true,
+        "weightBinding": "按拓扑/部件显式权重（非整模自动权重/热扩散）",
+        "maxInfluences": 4,
+        "transparentLayers": "全部材质 OPAQUE（单材质单贴图），无透明层排序问题"
       },
       "normalizeHeight": 2.5,
       "views": {
         "front": [
           4.15,
           1.65,
-          0.0
+          0
         ],
         "side": [
-          0.0,
+          0,
           1.65,
           -4.15
         ],
         "back": [
           -4.15,
           1.65,
-          0.0
+          0
         ],
         "top": [
           1.8,
           5.6,
-          1.0
+          1
         ]
       },
       "target": [
@@ -302,14 +310,14 @@
       "subtitle": "鲸鱼女仆 · 小比例 · 31 骨按矮比例定制骨架 · 23 段重定向动作",
       "status": "active",
       "url": "./assets/deepseek-short-web.glb",
-      "expectedBytes": 12612976,
+      "expectedBytes": 12613068,
       "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
       "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
       "license": "CC BY-NC-SA 4.0",
       "licenseNote": "角色原型 上善无形，女仆二设 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、无笑容底图、自制骨架与动作重定向",
       "capabilities": {
         "skeleton": true,
-        "skeletonDetail": "31 骨小比例适配骨架（关节位置/骨长按 493 万面原模实测比例重排，独立鲸尾与四象限短裙骨）；测地热扩散自动权重 + 手工刷重",
+        "skeletonDetail": "31 骨小比例适配骨架；按拓扑/部件显式权重：头发→Head+Hair*（含垂落侧发卷专属隔离）、手腕手→Elbow*/Hand*（袖口环 r 阈值与裙摆/后发分离）、裙摆→Hips+SkirtF/B/L/R、鲸尾→WhaleTail/TailBend/Flukes（修正到 -Z 侧）、腿脚→Leg*/Knee*/Foot*；每顶点 Top-4 归一化，无跨部件骨污染",
         "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
         "morphTargets": false,
         "nativeExpressionMeshes": [],
@@ -318,33 +326,36 @@
         "nativeAnimations": 16,
         "customAnimations": false,
         "retargetedAnimations": 23,
-        "actionSource": "Q 版 16 段原生 + 7 段自制动作语义重定向，按矮身形收紧腿/根关节限位（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "actionSource": "Q 版 16 段原生 + 7 段自制动作语义重定向，按矮身形收紧腿/根关节限位，全部按新权重重新烘焙（23 段已烘焙进 GLB）",
         "staticOnly": false,
         "triangles": 221859,
         "bones": 31,
-        "bakedCustomAnimations": true
+        "bakedCustomAnimations": true,
+        "weightBinding": "按拓扑/部件显式权重（非整模自动权重/热扩散）",
+        "maxInfluences": 4,
+        "transparentLayers": "全部材质 OPAQUE（单材质单贴图），无透明层排序问题"
       },
       "normalizeHeight": 2.5,
       "views": {
         "front": [
           4.15,
           1.65,
-          0.0
+          0
         ],
         "side": [
-          0.0,
+          0,
           1.65,
           -4.15
         ],
         "back": [
           -4.15,
           1.65,
-          0.0
+          0
         ],
         "top": [
           1.8,
           5.6,
-          1.0
+          1
         ]
       },
       "target": [
@@ -399,14 +410,14 @@
       "subtitle": "白龙娘 · Q 版 · 32 骨适配骨架（含龙翼/头发/裙摆骨）· 23 段校正动作",
       "status": "active",
       "url": "./assets/chatgpt-chibi-web.glb",
-      "expectedBytes": 12444968,
+      "expectedBytes": 12444956,
       "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
       "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
       "license": "CC BY-NC-SA 4.0",
       "licenseNote": "角色设计 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、自制龙翼/头发/裙摆适配骨架与动作重定向",
       "capabilities": {
         "skeleton": true,
-        "skeletonDetail": "32 骨按 ChatGPT Q 版真实体型自制适配骨架（WingL/WingTipL/WingR/WingTipR 龙翼骨 + 头发/四象限裙摆骨）；自动权重 + 手工刷重归一化，原贴图/UV/材质槽不变",
+        "skeletonDetail": "32 骨按 ChatGPT Q 版真实体型自制适配骨架（WingL/WingR/WingTipL/WingTipR 龙翼骨 + 头发/四象限裙摆骨）；按拓扑/部件显式权重：翅膀→Chest+Wing*/WingTip*（仅 |z|>0.275 的蝠翼区）、头发→Head+Hair*（含底层发尾）、手→Elbow*/Hand*、角→Head、裙摆→Hips+SkirtF/B/L/R；每顶点 Top-4 归一化，手臂不再拖拽龙翼、头发不再挂到裙骨",
         "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
         "morphTargets": false,
         "nativeExpressionMeshes": [],
@@ -415,33 +426,36 @@
         "nativeAnimations": 16,
         "customAnimations": false,
         "retargetedAnimations": 23,
-        "actionSource": "先临时套用 Q 版 23 段动作六视角自检发现龙翼被头部拖拽与摆臂穿发，已针对适配骨架重做权重与动作曲线（旋转轴/朝向/限位/速度曲线校正），各角度 0 穿模（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "actionSource": "Q 版 23 段动作按适配骨架重定向并烘焙（旋转轴/朝向/限位/速度曲线校正），各角度 0 穿模自检",
         "staticOnly": false,
         "triangles": 217548,
         "bones": 32,
-        "bakedCustomAnimations": true
+        "bakedCustomAnimations": true,
+        "weightBinding": "按拓扑/部件显式权重（非整模自动权重/热扩散）",
+        "maxInfluences": 4,
+        "transparentLayers": "全部材质 OPAQUE（单材质单贴图），无透明层排序问题"
       },
       "normalizeHeight": 2.35,
       "views": {
         "front": [
           4.15,
           1.65,
-          0.0
+          0
         ],
         "side": [
-          0.0,
+          0,
           1.65,
           -4.15
         ],
         "back": [
           -4.15,
           1.65,
-          0.0
+          0
         ],
         "top": [
           1.8,
           5.6,
-          1.0
+          1
         ]
       },
       "target": [
@@ -519,7 +533,7 @@
         ],
         "back": [
           -2.9,
-          2.0,
+          2,
           -4.6
         ],
         "top": [
@@ -567,7 +581,7 @@
         ],
         "back": [
           -2.9,
-          2.0,
+          2,
           -4.6
         ],
         "top": [
@@ -585,5 +599,7 @@
         "这个角色还在准备中～"
       ]
     }
-  ]
+  ],
+  "updatedAt": "2026-12-29",
+  "release": "1.2.0"
 }

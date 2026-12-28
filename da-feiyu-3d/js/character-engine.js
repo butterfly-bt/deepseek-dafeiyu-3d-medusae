@@ -332,7 +332,14 @@ export class ExpressionSystem {
         this.nativeNodes.set(expr, node);
       }
     }
-    this.exprNodes = [...this.nativeNodes.values()];
+    // 基础脸(WhaleFace)与墨线层(FaceInk)同样纳入表情节点集合：
+    // 原生 clip 里对这些节点的 scale 轨道必须被清洗，否则待机时被压成 0 → 蓝白空眼
+    if (this.baseFace) this.baseFace.scale.set(1, 1, 1);
+    if (this.baseInk) this.baseInk.scale.set(1, 1, 1);
+    this.exprNodes = [...new Set([...this.nativeNodes.values(), this.baseFace, this.baseInk].filter(Boolean))];
+    // 眨眼时长（毫秒）：配置可覆盖，限定在 100~160ms 的自然眨眼区间
+    const bm = Number(this.cfg.blinkDurationMs ?? 140);
+    this.blinkDuration = Math.min(0.16, Math.max(0.10, (Number.isFinite(bm) ? bm : 140) / 1000));
 
     // 通用 morph target 支持（供后续角色自动接入）
     root.traverse((o) => {
@@ -369,13 +376,24 @@ export class ExpressionSystem {
     return this.nativeNodes.size > 0 || this.morphMeshes.length > 0 || !!this.subset || !!this.surprisedSubset;
   }
 
+  /** 需要从原生动画中剔除轨道的节点名（全部表情网格 + 基础脸/墨线） */
+  get trackSkipNames() {
+    return this.exprNodes.map(n => n.name);
+  }
+
   apply(kind) {
     this.current = kind || 'neutral';
+    this._show(this.current);
+  }
+
+  /** 仅切换显示，不改变当前表情状态（自动眨眼用） */
+  _show(kind) {
     // 互斥显示原生表情网格（与脸部完全同几何，杜绝叠层 z-fighting / 穿模）
     for (const node of this.exprNodes) node.visible = false;
-    const native = this.nativeNodes.get(this.current);
+    const native = this.nativeNodes.get(kind);
     if (native) {
       native.visible = true;
+      native.scale.set(1, 1, 1);
       if (this.baseFace) this.baseFace.visible = false;
       if (this.baseInk) this.baseInk.visible = false;
     } else {
@@ -383,18 +401,18 @@ export class ExpressionSystem {
       if (this.baseInk) this.baseInk.visible = true;
     }
     if (this.subset) {
-      this.subset.visible = (this.current === 'surprised' || this.current === 'happy' || this.current === 'shy');
+      this.subset.visible = (kind === 'surprised' || kind === 'happy' || kind === 'shy');
       if (this.subset.visible) this.subset.material.opacity = this.baseOpacity;
     }
     if (this.surprisedSubset) {
-      this.surprisedSubset.visible = (this.current === 'surprised');
+      this.surprisedSubset.visible = (kind === 'surprised');
       if (this.surprisedSubset.visible) this.surprisedSubset.material.opacity = this.baseOpacity;
     }
     for (const m of this.morphMeshes) {
       const dict = m.morphTargetDictionary;
       const vals = m.morphTargetInfluences;
       for (let i = 0; i < vals.length; i++) vals[i] = 0;
-      const targetName = { blink: 'blink', happy: 'smile', shy: 'shy', sleepy: 'sleepy', surprised: 'surprised' }[this.current];
+      const targetName = { blink: 'blink', happy: 'smile', shy: 'shy', sleepy: 'sleepy', surprised: 'surprised' }[kind];
       if (targetName && dict[targetName] !== undefined) vals[dict[targetName]] = 1;
     }
   }
@@ -412,19 +430,18 @@ export class ExpressionSystem {
 
   update(dt, camera) {
     if (!this.supported) return;
-    // 自动眨眼：仅在非闭眼/非惊讶表情时触发，且不被动作表情锁死
+    // 自动眨眼：仅待机中性脸触发；切到正确闭眼网格保持 blinkDuration(100~160ms) 后恢复
+    // 待机中禁止切到 sleepy(ClosedEyes) 或任何衍生 subset
     if (this.autoBlink && !this.forced) {
       if (this.blinkLeft > 0) {
         this.blinkLeft -= dt;
-        if (this.blinkLeft <= 0) this.apply(this.current);
-      } else {
+        if (this.blinkLeft <= 0) { this.blinkLeft = 0; this._show(this.current); }
+      } else if (this.current === 'neutral') {
         this.blinkTimer -= dt;
         if (this.blinkTimer <= 0) {
           this.blinkTimer = 2.6 + Math.random() * 2.4;
-          if (!['blink', 'sleepy', 'shy'].includes(this.current)) {
-            this.blinkLeft = 0.14;
-            this.apply('blink');
-          }
+          this.blinkLeft = this.blinkDuration;
+          this._show('blink');
         }
       }
     }
@@ -539,8 +556,18 @@ export class CharacterEngine {
         const g = o.geometry;
         if (g?.index) tris += g.index.count / 3;
         else if (g?.attributes?.position) tris += g.attributes.position.count / 3;
-        if (Array.isArray(o.material)) o.material.forEach(m => { m.envMapIntensity = 0.85; });
-        else if (o.material) o.material.envMapIntensity = 0.85;
+        const normMat = (m) => {
+          if (!m) return;
+          m.envMapIntensity = 0.85;
+          // 透明/叠加层统一策略：透明层保持深度写入，避免头发/翅膀/裙摆排序错层或闪烁
+          if (m.transparent) {
+            m.depthWrite = true;
+            m.alphaTest = Math.max(m.alphaTest || 0, 0.01);
+            m.needsUpdate = true;
+          }
+        };
+        if (Array.isArray(o.material)) o.material.forEach(normMat);
+        else if (o.material) normMat(o.material);
       }
     });
     this.nodeNames = nodeNames;
@@ -594,7 +621,7 @@ export class CharacterEngine {
     // 动作库：原生（清洗限位 + 剔除表情轨道）+ 自制
     this.clips = [];
     if (skeletonDriven) {
-      const exprNames = [...this.expressions.nativeNodes.values()].map(n => n.name);
+      const exprNames = this.expressions.trackSkipNames;
       for (const c of (gltf.animations || [])) this.clips.push(sanitizeClip(c, exprNames, true));
       if (entry.capabilities.customAnimations) {
         for (const c of buildCustomClips(nodeNames, restQuats)) this.clips.push(c);
