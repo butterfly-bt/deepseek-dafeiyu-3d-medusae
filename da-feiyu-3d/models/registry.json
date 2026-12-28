@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "default": "dafeiyu-chibi",
-  "description": "统一角色注册表：新增 AI 娘化角色只需追加条目并填写 GLB 路径，页面下拉、能力标签、机位、动作库与表情集自动接入。",
+  "description": "统一角色注册表：含 Q 版大肥鱼正式版、DeepSeek 标准版静态对照与绑定版、DeepSeek 小比例、ChatGPT Q 版适配骨架，以及预留槽位。",
   "characters": [
     {
       "id": "dafeiyu-chibi",
@@ -18,7 +18,12 @@
         "skeleton": true,
         "skeletonDetail": "197 节点层级动画 + 9 套蒙皮子网格",
         "morphTargets": false,
-        "nativeExpressionMeshes": ["Smile", "ClosedEyes", "Blink", "SmileBlink"],
+        "nativeExpressionMeshes": [
+          "Smile",
+          "ClosedEyes",
+          "Blink",
+          "SmileBlink"
+        ],
         "expressionCount": 6,
         "nativeAnimations": 16,
         "customAnimations": true,
@@ -26,19 +31,51 @@
       },
       "normalizeHeight": 2.35,
       "views": {
-        "front": [3.1, 2.05, 4.5],
-        "side": [5.3, 1.85, 0.25],
-        "back": [-2.9, 2.0, -4.6],
-        "top": [0.35, 5.7, 2.5]
+        "front": [
+          3.1,
+          2.05,
+          4.5
+        ],
+        "side": [
+          5.3,
+          1.85,
+          0.25
+        ],
+        "back": [
+          -2.9,
+          2.0,
+          -4.6
+        ],
+        "top": [
+          0.35,
+          5.7,
+          2.5
+        ]
       },
-      "target": [0, 1.15, 0],
+      "target": [
+        0,
+        1.15,
+        0
+      ],
       "expressionConfig": {
         "faceNode": "WhaleFace",
         "inkNode": "FaceInk",
         "parentNode": "Head",
         "normalOffset": 0.005,
-        "eyeUV": [[0.42, 0.855], [0.58, 0.855]],
-        "eyeRadius": [0.055, 0.085],
+        "eyeUV": [
+          [
+            0.42,
+            0.855
+          ],
+          [
+            0.58,
+            0.855
+          ]
+        ],
+        "eyeRadius": [
+          0.055,
+          0.085
+        ],
         "eyeScale": 1.35,
         "nativeMap": {
           "blink": "Blink",
@@ -110,7 +147,7 @@
       "id": "deepseek-classic",
       "name": "DeepSeek · 标准版",
       "tag": "静态展示",
-      "subtitle": "鲸鱼女仆 · 标准比例（原模型无骨骼与表情，自动降级静态展示）",
+      "subtitle": "鲸鱼女仆 · 标准比例（原模型无骨骼与表情，保留为静态对照）",
       "status": "active",
       "url": "./assets/deepseek-classic-web.glb",
       "sourceModel": "./assets/deepseek-classic.glb",
@@ -130,16 +167,327 @@
       },
       "normalizeHeight": 2.5,
       "views": {
-        "front": [0.2, 1.8, 5.0],
-        "side": [5.1, 1.8, 0.2],
-        "back": [-0.2, 1.8, -5.0],
-        "top": [0.2, 6.0, 2.2]
+        "front": [
+          4.15,
+          1.65,
+          0.0
+        ],
+        "side": [
+          0.0,
+          1.65,
+          -4.15
+        ],
+        "back": [
+          -4.15,
+          1.65,
+          0.0
+        ],
+        "top": [
+          1.8,
+          5.6,
+          1.0
+        ]
       },
-      "target": [0, 1.25, 0],
+      "target": [
+        0,
+        1.25,
+        0
+      ],
       "lines": [
         "标准版只能静静站着给你看啦～",
         "想看动作和表情，切回 Q 版大肥鱼吧 🐳"
       ]
+    },
+    {
+      "id": "deepseek-classic-rigged",
+      "name": "DeepSeek · 标准版（绑定版）",
+      "tag": "可动 · 无笑容",
+      "subtitle": "鲸鱼女仆 · 标准比例 · 31 骨自制骨架 · 23 段重定向动作 · 中性无笑容底图",
+      "status": "active",
+      "url": "./assets/deepseek-classic-rigged.glb",
+      "expectedBytes": 13787524,
+      "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
+      "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseNote": "角色原型 上善无形，女仆二设 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、无笑容底图、自制骨架与动作重定向",
+      "capabilities": {
+        "skeleton": true,
+        "skeletonDetail": "31 骨自制人形骨架（Root/Hips/Spine/Chest/Neck/Head/双臂双手/双腿双脚/鲸尾/头发/四象限裙摆）；UV 缝焊接 + 测地热扩散自动权重 + 手工刷重归一化，标准 JOINTS_0/WEIGHTS_0",
+        "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
+        "morphTargets": false,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "expressionSupport": "无独立表情网格/morph；底图已处理为中性无表情，沿用统一表情机制自动降级",
+        "nativeAnimations": 16,
+        "customAnimations": false,
+        "retargetedAnimations": 23,
+        "actionSource": "Q 版 16 段原生语义重定向（+Z→+X 朝向共轭校正、slerp）+ 7 段自制动作，四元数限位（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "staticOnly": false,
+        "triangles": 224835,
+        "bones": 31,
+        "bakedCustomAnimations": true
+      },
+      "normalizeHeight": 2.5,
+      "views": {
+        "front": [
+          4.15,
+          1.65,
+          0.0
+        ],
+        "side": [
+          0.0,
+          1.65,
+          -4.15
+        ],
+        "back": [
+          -4.15,
+          1.65,
+          0.0
+        ],
+        "top": [
+          1.8,
+          5.6,
+          1.0
+        ]
+      },
+      "target": [
+        0,
+        1.25,
+        0
+      ],
+      "clipLabels": {
+        "rt_idle": "待机 Idle",
+        "rt_walk": "走动 Walk",
+        "rt_read": "阅读 Read",
+        "rt_sleep": "睡觉 Sleep",
+        "rt_paint": "画画 Paint",
+        "rt_write": "写字 Write",
+        "rt_water": "浇水 Water",
+        "rt_swing": "荡秋千 Swing",
+        "rt_fish": "钓鱼 Fish",
+        "rt_pet": "抚摸 Pet",
+        "rt_play": "玩耍 Play",
+        "rt_look": "张望 Look",
+        "rt_listen": "倾听 Listen",
+        "rt_contact": "互动 Contact",
+        "rt_bench": "长凳 Bench",
+        "rt_bench-read": "长凳阅读 Bench-Read",
+        "wave": "招手 Wave",
+        "head-tilt": "歪头卖萌 Head Tilt",
+        "clap": "拍手 Clap",
+        "bow": "鞠躬 Bow",
+        "nod": "点头 Nod",
+        "sleepy": "瞌睡 Sleepy",
+        "swing-cute": "摇摇乐 Swing Cute"
+      },
+      "lines": [
+        "标准版也能摆动鲸尾和招手啦～",
+        "嘴角的笑弧已修平，现在是中性表情",
+        "31 根骨骼完全按我的身形定制，没有撕裂"
+      ],
+      "collisionConfig": {
+        "head": "Head",
+        "skirt": "Hips",
+        "tail": "WhaleTail",
+        "wing": false,
+        "armHeadMax": 0.28,
+        "armSkirtMax": 0.16,
+        "tailSkirtMax": 0.24
+      }
+    },
+    {
+      "id": "deepseek-short",
+      "name": "DeepSeek · 小比例",
+      "tag": "可动 · 新提取",
+      "subtitle": "鲸鱼女仆 · 小比例 · 31 骨按矮比例定制骨架 · 23 段重定向动作",
+      "status": "active",
+      "url": "./assets/deepseek-short-web.glb",
+      "expectedBytes": 12612976,
+      "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
+      "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseNote": "角色原型 上善无形，女仆二设 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、无笑容底图、自制骨架与动作重定向",
+      "capabilities": {
+        "skeleton": true,
+        "skeletonDetail": "31 骨小比例适配骨架（关节位置/骨长按 493 万面原模实测比例重排，独立鲸尾与四象限短裙骨）；测地热扩散自动权重 + 手工刷重",
+        "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
+        "morphTargets": false,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "expressionSupport": "无独立表情网格/morph；底图已处理为中性无表情，沿用统一表情机制自动降级",
+        "nativeAnimations": 16,
+        "customAnimations": false,
+        "retargetedAnimations": 23,
+        "actionSource": "Q 版 16 段原生 + 7 段自制动作语义重定向，按矮身形收紧腿/根关节限位（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "staticOnly": false,
+        "triangles": 221859,
+        "bones": 31,
+        "bakedCustomAnimations": true
+      },
+      "normalizeHeight": 2.5,
+      "views": {
+        "front": [
+          4.15,
+          1.65,
+          0.0
+        ],
+        "side": [
+          0.0,
+          1.65,
+          -4.15
+        ],
+        "back": [
+          -4.15,
+          1.65,
+          0.0
+        ],
+        "top": [
+          1.8,
+          5.6,
+          1.0
+        ]
+      },
+      "target": [
+        0,
+        1.25,
+        0
+      ],
+      "clipLabels": {
+        "rt_idle": "待机 Idle",
+        "rt_walk": "走动 Walk",
+        "rt_read": "阅读 Read",
+        "rt_sleep": "睡觉 Sleep",
+        "rt_paint": "画画 Paint",
+        "rt_write": "写字 Write",
+        "rt_water": "浇水 Water",
+        "rt_swing": "荡秋千 Swing",
+        "rt_fish": "钓鱼 Fish",
+        "rt_pet": "抚摸 Pet",
+        "rt_play": "玩耍 Play",
+        "rt_look": "张望 Look",
+        "rt_listen": "倾听 Listen",
+        "rt_contact": "互动 Contact",
+        "rt_bench": "长凳 Bench",
+        "rt_bench-read": "长凳阅读 Bench-Read",
+        "wave": "招手 Wave",
+        "head-tilt": "歪头卖萌 Head Tilt",
+        "clap": "拍手 Clap",
+        "bow": "鞠躬 Bow",
+        "nod": "点头 Nod",
+        "sleepy": "瞌睡 Sleepy",
+        "swing-cute": "摇摇乐 Swing Cute"
+      },
+      "lines": [
+        "小比例的我裙摆更短，动作也一样稳～",
+        "六个角度都检查过，没有穿模哦",
+        "鲸尾是从原版小比例模型完整保留的"
+      ],
+      "collisionConfig": {
+        "head": "Head",
+        "skirt": "Hips",
+        "tail": "WhaleTail",
+        "wing": false,
+        "armHeadMax": 0.28,
+        "armSkirtMax": 0.16,
+        "tailSkirtMax": 0.24
+      }
+    },
+    {
+      "id": "chatgpt-chibi",
+      "name": "ChatGPT · Q 版",
+      "tag": "可动 · 适配骨架",
+      "subtitle": "白龙娘 · Q 版 · 32 骨适配骨架（含龙翼/头发/裙摆骨）· 23 段校正动作",
+      "status": "active",
+      "url": "./assets/chatgpt-chibi-web.glb",
+      "expectedBytes": 12444968,
+      "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩 + 自制绑定派生)",
+      "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseNote": "角色设计 ZipZipPipe，3D 改编 AI Girls 3D（Tripo）；改作：减面、自制龙翼/头发/裙摆适配骨架与动作重定向",
+      "capabilities": {
+        "skeleton": true,
+        "skeletonDetail": "32 骨按 ChatGPT Q 版真实体型自制适配骨架（WingL/WingTipL/WingR/WingTipR 龙翼骨 + 头发/四象限裙摆骨）；自动权重 + 手工刷重归一化，原贴图/UV/材质槽不变",
+        "skeletonSource": "自制适配骨架（按真实体型对齐，非 Q 版骨骼直套）",
+        "morphTargets": false,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "expressionSupport": "无独立表情网格/morph；底图已处理为中性无表情，沿用统一表情机制自动降级",
+        "nativeAnimations": 16,
+        "customAnimations": false,
+        "retargetedAnimations": 23,
+        "actionSource": "先临时套用 Q 版 23 段动作六视角自检发现龙翼被头部拖拽与摆臂穿发，已针对适配骨架重做权重与动作曲线（旋转轴/朝向/限位/速度曲线校正），各角度 0 穿模（7 段自制动作已烘焙进 GLB，引擎不再重复生成）",
+        "staticOnly": false,
+        "triangles": 217548,
+        "bones": 32,
+        "bakedCustomAnimations": true
+      },
+      "normalizeHeight": 2.35,
+      "views": {
+        "front": [
+          4.15,
+          1.65,
+          0.0
+        ],
+        "side": [
+          0.0,
+          1.65,
+          -4.15
+        ],
+        "back": [
+          -4.15,
+          1.65,
+          0.0
+        ],
+        "top": [
+          1.8,
+          5.6,
+          1.0
+        ]
+      },
+      "target": [
+        0,
+        1.175,
+        0
+      ],
+      "clipLabels": {
+        "rt_idle": "待机 Idle",
+        "rt_walk": "走动 Walk",
+        "rt_read": "阅读 Read",
+        "rt_sleep": "睡觉 Sleep",
+        "rt_paint": "画画 Paint",
+        "rt_write": "写字 Write",
+        "rt_water": "浇水 Water",
+        "rt_swing": "荡秋千 Swing",
+        "rt_fish": "钓鱼 Fish",
+        "rt_pet": "抚摸 Pet",
+        "rt_play": "玩耍 Play",
+        "rt_look": "张望 Look",
+        "rt_listen": "倾听 Listen",
+        "rt_contact": "互动 Contact",
+        "rt_bench": "长凳 Bench",
+        "rt_bench-read": "长凳阅读 Bench-Read",
+        "wave": "招手 Wave",
+        "head-tilt": "歪头卖萌 Head Tilt",
+        "clap": "拍手 Clap",
+        "bow": "鞠躬 Bow",
+        "nod": "点头 Nod",
+        "sleepy": "瞌睡 Sleepy",
+        "swing-cute": "摇摇乐 Swing Cute"
+      },
+      "lines": [
+        "龙翼独立骨骼，挥手不会再扯到翅膀啦～",
+        "按我的大头小身板重新校正了动作曲线",
+        "白发和裙摆都有自己的骨骼权重"
+      ],
+      "collisionConfig": {
+        "head": "Head",
+        "skirt": "Hips",
+        "tail": null,
+        "wing": true,
+        "armHeadMax": 0.28,
+        "armSkirtMax": 0.16,
+        "tailSkirtMax": 0.24
+      }
     },
     {
       "id": "upcoming-ai-1",
@@ -159,13 +507,35 @@
         "staticOnly": null
       },
       "views": {
-        "front": [3.1, 2.05, 4.5],
-        "side": [5.3, 1.85, 0.25],
-        "back": [-2.9, 2.0, -4.6],
-        "top": [0.35, 5.7, 2.5]
+        "front": [
+          3.1,
+          2.05,
+          4.5
+        ],
+        "side": [
+          5.3,
+          1.85,
+          0.25
+        ],
+        "back": [
+          -2.9,
+          2.0,
+          -4.6
+        ],
+        "top": [
+          0.35,
+          5.7,
+          2.5
+        ]
       },
-      "target": [0, 1.15, 0],
-      "lines": ["这个角色还在准备中～"]
+      "target": [
+        0,
+        1.15,
+        0
+      ],
+      "lines": [
+        "这个角色还在准备中～"
+      ]
     },
     {
       "id": "upcoming-ai-2",
@@ -185,13 +555,35 @@
         "staticOnly": null
       },
       "views": {
-        "front": [3.1, 2.05, 4.5],
-        "side": [5.3, 1.85, 0.25],
-        "back": [-2.9, 2.0, -4.6],
-        "top": [0.35, 5.7, 2.5]
+        "front": [
+          3.1,
+          2.05,
+          4.5
+        ],
+        "side": [
+          5.3,
+          1.85,
+          0.25
+        ],
+        "back": [
+          -2.9,
+          2.0,
+          -4.6
+        ],
+        "top": [
+          0.35,
+          5.7,
+          2.5
+        ]
       },
-      "target": [0, 1.15, 0],
-      "lines": ["这个角色还在准备中～"]
+      "target": [
+        0,
+        1.15,
+        0
+      ],
+      "lines": [
+        "这个角色还在准备中～"
+      ]
     }
   ]
 }

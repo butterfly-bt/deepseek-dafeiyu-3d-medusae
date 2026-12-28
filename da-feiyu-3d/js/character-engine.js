@@ -512,6 +512,7 @@ export class CharacterEngine {
     this.expressions = null;
     this.capabilities = null;
     this.stats = null;
+    this.restJointPos = null;
   }
 
   _mount(gltf, entry) {
@@ -558,6 +559,23 @@ export class CharacterEngine {
       -(_box.min.z + _box.max.z) * 0.5 * scale
     );
     this.pivot.add(model);
+    // 记录归一化后的初始关节世界距离，供自碰撞检查按体型自适应判定
+    model.updateMatrixWorld(true);
+    const wp = (n) => { const o = model.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+    const cfgC = entry.collisionConfig || {};
+    const head = wp(cfgC.head || 'Head'), skirt = wp(cfgC.skirt || '鲸纹围裙与百褶裙'), tail = wp(cfgC.tail || 'TailBend');
+    const restPos = {};
+    for (const arm of ['ArmL', 'ElbowL', 'ArmR', 'ElbowR']) {
+      const p = wp(arm);
+      if (p && head) restPos[`${arm}-头部`] = p.distanceTo(head);
+      if (p && skirt) restPos[`${arm}-裙摆`] = p.distanceTo(skirt);
+      if (cfgC.wing && (arm === 'ArmL' || arm === 'ArmR')) {
+        const w = wp(arm === 'ArmL' ? 'WingL' : 'WingR');
+        if (p && w) restPos[`${arm}-龙翼`] = p.distanceTo(w);
+      }
+    }
+    if (tail && skirt) restPos['鲸尾-裙摆'] = tail.distanceTo(skirt);
+    this.restJointPos = restPos;
     this.baseModelY = model.position.y;
     this.groundLift = 0;
     this.applyGround(1);
@@ -599,6 +617,7 @@ export class CharacterEngine {
     if (this.model) {
       const exprSet = new Set([...(this.expressions?.exprNodes || [])].map(n => n.name));
       this.model.traverse((o) => {
+        if (o === this.model) return; // 保留根节点的归一化缩放，避免被 restScales 覆盖
         if (this.restQuats[o.name] && !exprSet.has(o.name)) o.quaternion.copy(this.restQuats[o.name]);
         if (this.restScales[o.name] && !exprSet.has(o.name)) o.scale.copy(this.restScales[o.name]);
       });
@@ -669,15 +688,28 @@ export class CharacterEngine {
       return n ? n.getWorldPosition(new THREE.Vector3()) : null;
     };
 
-    const head = pos('Head');
-    const skirt = pos('鲸纹围裙与百褶裙');
-    const tail = pos('TailBend');
+    const cfg = this.entry?.collisionConfig || {};
+    const head = pos(cfg.head || 'Head');
+    const skirt = pos(cfg.skirt || '鲸纹围裙与百褶裙');
+    const tail = pos(cfg.tail || 'TailBend');
+    const rest = this.restJointPos || {};
+    const checkNear = (a, b, name, ratio, absMax) => {
+      if (!a || !b) return;
+      const d = a.distanceTo(b);
+      const r = rest[name];
+      // 相对初始姿态显著靠近才判为穿插，避免不同体型固定阈值误报
+      if (d < (r ? r * ratio : absMax) && d < absMax) collisions.push(`${name} 过近 (${d.toFixed(3)})`);
+    };
     for (const arm of ['ArmL', 'ElbowL', 'ArmR', 'ElbowR']) {
       const p = pos(arm);
-      if (p && head && p.distanceTo(head) < 0.30) collisions.push(`${arm} 与头部过近 (${p.distanceTo(head).toFixed(3)})`);
-      if (p && skirt && p.distanceTo(skirt) < 0.16) collisions.push(`${arm} 与裙摆过近 (${p.distanceTo(skirt).toFixed(3)})`);
+      checkNear(p, head, `${arm}-头部`, 0.72, cfg.armHeadMax ?? 0.30);
+      checkNear(p, skirt, `${arm}-裙摆`, 0.72, cfg.armSkirtMax ?? 0.16);
+      if (cfg.wing && (arm === 'ArmL' || arm === 'ArmR')) {
+        const wing = pos(arm === 'ArmL' ? 'WingL' : 'WingR');
+        checkNear(p, wing, `${arm}-龙翼`, 0.72, 0.14);
+      }
     }
-    if (tail && skirt && tail.distanceTo(skirt) < 0.24) collisions.push(`鲸尾与裙摆过近 (${tail.distanceTo(skirt).toFixed(3)})`);
+    checkNear(tail, skirt, '鲸尾-裙摆', 0.72, 0.24);
     const bb = new THREE.Box3().setFromObject(this.model);
     const floor = bb.min.y - this.pivot.position.y;
     if (floor < -0.08) collisions.push(`模型最低点 ${floor.toFixed(3)} 低于地台（穿地板）`);

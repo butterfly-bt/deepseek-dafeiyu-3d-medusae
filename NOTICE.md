@@ -9,7 +9,22 @@
 - 许可：**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**
   https://creativecommons.org/licenses/by-nc-sa/4.0/
 - 署名：DeepSeek 鲸鱼女仆 · 标准版 / 角色原型 **上善无形**（https://space.bilibili.com/4456176），DeepSeek 元素与女仆装设计 **ZipZipPipe**（https://www.pixiv.net/users/18604994），3D 改编 **AI Girls 3D**（Tripo）。非官方同人作品，限非商业使用；分享改作须沿用同一许可并注明修改。
-- 本仓库对模型进行了减面与贴图压缩以便网页实时渲染，未改动角色造型与配色；并基于网页版衍生出 `da-feiyu-3d/assets/deepseek-mini-web.glb`（Q 版头身比缩放、正面朝向烘焙与顶点分区权重，造型与贴图未替换），该衍生文件同样按 CC BY-NC-SA 4.0 分发。
+- 本仓库对模型进行了减面与贴图压缩以便网页实时渲染，未改动角色造型与配色；并基于网页版衍生出 `da-feiyu-3d/assets/deepseek-mini-web.glb`（历史失败品，顶点分区权重方案，仅存档），该衍生文件同样按 CC BY-NC-SA 4.0 分发。
+- 另基于 `deepseek-classic-web.glb` 制作 `da-feiyu-3d/assets/deepseek-classic-rigged.glb`：仅局部修平嘴部笑弧为中性无表情（其余贴图与颜色逐像素不变），按标准版真实体型自制 31 骨骨架与标准蒙皮权重，并烘焙 23 段语义重定向动作；原 UV、材质槽、造型与顶点顺序未改。
+
+## 1b. DeepSeek 鲸鱼女仆 · 小比例 3D 模型
+
+- 来源：[dora2114/ai-girls-3d](https://github.com/dora2114/ai-girls-3d)（v1.0.0，`deepseek-short.glb`，4,930,646 三角面，SHA-256 `7a13548215335e15cd10df56197450af7aad78aafb3c4ee4854c1424215749bd`）
+- 本地文件：`da-feiyu-3d/assets/deepseek-short-web.glb`（减面至 221,859 三角面、贴图压缩至 2048² 后按矮比例自制 31 骨骨架与 23 段动作）
+- 许可：**CC BY-NC-SA 4.0**
+- 署名：DeepSeek 鲸鱼女仆 · 小比例 / 角色原型 **上善无形**，女仆二设 **ZipZipPipe**，3D 改编 **AI Girls 3D**（Tripo）；改作：减面、自制适配骨架与动作重定向。
+
+## 1c. ChatGPT 白龙娘 · Q 版 3D 模型
+
+- 来源：[dora2114/ai-girls-3d](https://github.com/dora2114/ai-girls-3d)（v1.0.0，`chatgpt-chibi.glb`，4,834,464 三角面，SHA-256 `ed05cab1901e356135d0bfb3fbc0152d941155b5ab38d4280c165fc5e162cf65`）
+- 本地文件：`da-feiyu-3d/assets/chatgpt-chibi-web.glb`（减面至 217,548 三角面、贴图压缩至 2048² 后按真实体型自制 32 骨适配骨架，含独立龙翼骨，与 23 段校正动作）
+- 许可：**CC BY-NC-SA 4.0**（原仓库标注「署名 · 非商业」；本仓库按同一非商业署名要求沿用）
+- 署名：ChatGPT 白龙娘 · Q 版 / 角色设计 **ZipZipPipe**，3D 改编 **AI Girls 3D**（Tripo）；改作：减面、自制龙翼/头发/裙摆适配骨架与动作重定向。
 
 ## 2. 大肥鱼 Q 版 3D 模型
 
