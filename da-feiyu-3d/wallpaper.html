@@ -95,6 +95,7 @@
 </div>
 
 <div class="dock fade-ui">
+  <select id="character" title="切换角色 / 版本"></select>
   <button class="btn on" id="btn-rotate" title="自动旋转 (空格)">旋转</button>
   <button class="btn" id="btn-clip" title="切换动作">动作 · 待机</button>
   <button class="btn" id="btn-audio" title="环境音 (A)">音效</button>
@@ -135,16 +136,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-const CLIP_LABELS = {
-  idle: '待机', walk: '走动', read: '阅读', think: '思考', look: '看向一侧',
-  listen: '倾听', watch: '观看', fish: '钓鱼', water: '浇水', pet: '抚摸',
-  paint: '画画', write: '写字', play: '玩耍', swing: '荡秋千', contact: '互动',
-  yard: '庭院', bench: '长椅', 'bench-read': '长椅阅读', sleep: '睡觉',
-  hug: '拥抱', stroke: '轻抚', fetch: '取物', invite: '邀请'
-};
+import { CharacterEngine } from './js/character-engine.js';
 const params = new URLSearchParams(location.search);
 const side = params.get('side');
 const canvas = document.getElementById('stage');
@@ -153,6 +146,7 @@ const loadText = document.getElementById('load-text');
 const loadBar = document.getElementById('load-bar');
 const toastEl = document.getElementById('toast');
 const btnClip = document.getElementById('btn-clip');
+const selChar = document.getElementById('character');
 
 let toastTimer = 0;
 function toast(msg) {
@@ -319,58 +313,65 @@ function spawnBubbles(x, y, z) {
 const pivot = new THREE.Group();
 pivot.position.x = sideShift;
 scene.add(pivot);
-let model = null, mixer = null, clips = [], clipIndex = 0;
 let clockT = 0, pokeSpring = 0;
+let clipIndex = 0;
 
-function playClip(i) {
-  if (!mixer || !clips[i]) return;
-  clipIndex = i;
-  const action = mixer.clipAction(clips[i]);
-  if (model) mixer.stopAllAction();
-  action.reset().fadeIn(0.3).play();
-  btnClip.textContent = '动作 · ' + (CLIP_LABELS[clips[i].name] || clips[i].name);
-}
-
-const loader = new GLTFLoader();
-loader.load('./assets/大肥鱼.glb',
-  (gltf) => {
-    model = gltf.scene;
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true;
-        if (Array.isArray(o.material)) o.material.forEach(m => { m.envMapIntensity = 0.85; });
-        else if (o.material) o.material.envMapIntensity = 0.85;
-      }
-    });
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const scale = 2.35 / (size.y || 1);
-    model.scale.setScalar(scale);
-    model.position.set(-(box.min.x + box.max.x) * 0.5 * scale, -box.min.y * scale,
-                       -(box.min.z + box.max.z) * 0.5 * scale);
-    pivot.add(model);
-    clips = gltf.animations || [];
-    if (clips.length) {
-      mixer = new THREE.AnimationMixer(model);
-      const wanted = params.get('clip');
-      const idx = wanted ? clips.findIndex(c => c.name === wanted) : 0;
-      playClip(idx >= 0 ? idx : 0);
-    }
+const engine = new CharacterEngine({
+  pivot, camera, registry: { characters: [] },
+  onState: (s) => {
+    clipIndex = Math.max(0, engine.clips.findIndex(c => c.name === s.clip));
+    const label = engine.entry?.clipLabels?.[s.clip] || s.clip;
+    btnClip.textContent = '动作 · ' + (label ? label.replace(/ [A-Za-z-].*$/, '') : '静态');
+    btnClip.disabled = !engine.clips.length;
+  },
+  onLoad: ({ entry, capabilities, clips, placeholder }) => {
     loaderEl.classList.add('done');
     setTimeout(() => { loaderEl.style.display = 'none'; }, 750);
+    if (!placeholder) {
+      const wanted = params.get('clip');
+      if (wanted && clips.some(c => c.name === wanted)) engine.selectClip(wanted);
+    }
+    toast(placeholder ? `${entry.name}：待接入 GLB` : `${entry.name} · ${capabilities.staticOnly ? '静态展示' : `${clips.length} 段动作`}`);
   },
-  (e) => {
-    // GitHub Pages serves gzip, so e.total is the compressed size while e.loaded is decompressed
-    const expected = Math.max(e.total || 0, 24565076);
-    const pct = Math.min(99, Math.round(e.loaded / expected * 100));
-    loadBar.style.width = pct + '%';
-    loadText.textContent = `正在载入深海大肥鱼… ${pct}%`;
-  },
-  (err) => {
-    loadText.textContent = '模型加载失败，请确认 ./assets/大肥鱼.glb 存在';
+  onError: (err) => {
+    loadText.textContent = '模型加载失败：' + (err?.message || err);
     console.error(err);
   }
-);
+});
+
+function playClip(i) {
+  const c = engine.clips[i];
+  if (c) engine.selectClip(c.name);
+}
+
+async function switchCharacter(id) {
+  loaderEl.style.display = 'flex';
+  loaderEl.classList.remove('done');
+  loadBar.style.width = '0%';
+  loadText.textContent = `正在载入 ${engine.getCharacter(id)?.name || id}…`;
+  try {
+    await engine.load(id, (e, entry) => {
+      const expected = Math.max(e.total || 0, entry.expectedBytes || 0);
+      const pct = expected ? Math.min(99, Math.round(e.loaded / expected * 100)) : 0;
+      loadBar.style.width = pct + '%';
+      loadText.textContent = `正在载入 ${entry.name}… ${pct}%`;
+    });
+  } catch (err) { engine.onError(err); }
+}
+
+fetch('./models/registry.json').then(r => r.json()).then(async (reg) => {
+  engine.registry = reg;
+  selChar.innerHTML = '';
+  for (const c of reg.characters) {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = `${c.name} · ${c.tag}`;
+    selChar.appendChild(opt);
+  }
+  const wantedChar = params.get('character');
+  selChar.value = reg.characters.some(c => c.id === wantedChar) ? wantedChar : reg.default;
+  selChar.addEventListener('change', () => switchCharacter(selChar.value));
+  await switchCharacter(selChar.value);
+}).catch(err => { loadText.textContent = '角色注册表读取失败：' + err.message; console.error(err); });
 
 // Audio (WebAudio synthesized ocean hum)
 let audioCtx = null, master = null, audioOn = false;
@@ -404,11 +405,11 @@ const pointer = new THREE.Vector2();
 let downX = 0, downY = 0;
 canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
 canvas.addEventListener('pointerup', (e) => {
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6 || !model) return;
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6 || !engine.model) return;
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObject(model, true);
+  const hit = raycaster.intersectObject(engine.model, true);
   if (hit.length) {
     pokeSpring = 1;
     spawnBubbles(hit[0].point.x, hit[0].point.y, hit[0].point.z);
@@ -468,7 +469,7 @@ function saveWallpaper() {
 }
 btnRotate.addEventListener('click', () => toggleRotate());
 btnAudio.addEventListener('click', () => toggleAudio());
-btnClip.addEventListener('click', () => { if (clips.length) playClip((clipIndex + 1) % clips.length); });
+btnClip.addEventListener('click', () => { if (engine.clips.length) playClip((clipIndex + 1) % engine.clips.length); });
 document.getElementById('btn-full').addEventListener('click', toggleFull);
 document.getElementById('btn-save').addEventListener('click', saveWallpaper);
 document.getElementById('btn-about').addEventListener('click', () => document.getElementById('about').classList.add('show'));
@@ -484,7 +485,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 's') saveWallpaper();
   else if (k === 'r') resetView();
   else if (k === 'h') { document.body.classList.toggle('ui-locked'); toast(document.body.classList.contains('ui-locked') ? '控件已常显' : '控件自动隐藏'); }
-  else if (k === 'c' && clips.length) playClip((clipIndex + 1) % clips.length);
+  else if (k === 'c' && engine.clips.length) playClip((clipIndex + 1) % engine.clips.length);
 });
 
 // Auto-hide UI like an ambient art piece
@@ -513,7 +514,7 @@ function animate() {
   lastFrame = now;
   clockT += dt;
   controls.update();
-  if (mixer) mixer.update(dt);
+  engine.update(dt);
 
   pokeSpring *= Math.pow(0.06, dt);
   pivot.position.y = Math.sin(clockT * 1.1) * 0.025;
@@ -541,6 +542,14 @@ function animate() {
   renderer.render(scene, camera);
 }
 animate();
+
+window.__stage = {
+  engine, switchCharacter,
+  selectClip: (n) => engine.selectClip(n),
+  selectExpression: (n) => engine.selectExpression(n),
+  checkFrame: () => engine.checkFrame(),
+  getState: () => engine.getState()
+};
 </script>
 </body>
 </html>

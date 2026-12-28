@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "default": "dafeiyu-chibi",
+  "description": "统一角色注册表：新增 AI 娘化角色只需追加条目并填写 GLB 路径，页面下拉、能力标签、机位、动作库与表情集自动接入。",
+  "characters": [
+    {
+      "id": "dafeiyu-chibi",
+      "name": "大肥鱼 · Q 版",
+      "tag": "正式版",
+      "subtitle": "蓝鲸女仆 · 二头身 · 16 段原生动画 + 4 组原生表情网格",
+      "status": "active",
+      "url": "./assets/大肥鱼.glb",
+      "expectedBytes": 24565076,
+      "source": "PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model (v1.0.2)",
+      "sourceUrl": "https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model",
+      "license": "CC BY-NC-SA 4.0",
+      "capabilities": {
+        "skeleton": true,
+        "skeletonDetail": "197 节点层级动画 + 9 套蒙皮子网格",
+        "morphTargets": false,
+        "nativeExpressionMeshes": ["Smile", "ClosedEyes", "Blink", "SmileBlink"],
+        "expressionCount": 6,
+        "nativeAnimations": 16,
+        "customAnimations": true,
+        "staticOnly": false
+      },
+      "normalizeHeight": 2.35,
+      "views": {
+        "front": [3.1, 2.05, 4.5],
+        "side": [5.3, 1.85, 0.25],
+        "back": [-2.9, 2.0, -4.6],
+        "top": [0.35, 5.7, 2.5]
+      },
+      "target": [0, 1.15, 0],
+      "expressionConfig": {
+        "faceNode": "WhaleFace",
+        "inkNode": "FaceInk",
+        "parentNode": "Head",
+        "normalOffset": 0.005,
+        "eyeUV": [[0.42, 0.855], [0.58, 0.855]],
+        "eyeRadius": [0.055, 0.085],
+        "eyeScale": 1.35,
+        "nativeMap": {
+          "blink": "Blink",
+          "happy": "Smile",
+          "shy": "SmileBlink",
+          "sleepy": "ClosedEyes"
+        }
+      },
+      "clipLabels": {
+        "idle": "待机 Idle",
+        "walk": "走动 Walk",
+        "read": "阅读 Read",
+        "sleep": "睡觉 Sleep",
+        "paint": "画画 Paint",
+        "write": "写字 Write",
+        "water": "浇水 Water",
+        "swing": "荡秋千 Swing",
+        "fish": "钓鱼 Fish",
+        "pet": "抚摸 Pet",
+        "play": "玩耍 Play",
+        "look": "张望 Look",
+        "listen": "倾听 Listen",
+        "contact": "互动 Contact",
+        "bench": "长凳 Bench",
+        "bench-read": "长凳阅读 Bench-Read",
+        "wave": "招手 Wave",
+        "head-tilt": "歪头卖萌 Head Tilt",
+        "clap": "拍手 Clap",
+        "bow": "鞠躬 Bow",
+        "nod": "点头 Nod",
+        "sleepy": "瞌睡 Sleepy",
+        "swing-cute": "摇摇乐 Swing Cute"
+      },
+      "clipExpressions": {
+        "idle": "neutral",
+        "walk": "happy",
+        "read": "neutral",
+        "sleep": "sleepy",
+        "paint": "neutral",
+        "write": "neutral",
+        "water": "happy",
+        "swing": "happy",
+        "fish": "neutral",
+        "pet": "shy",
+        "play": "happy",
+        "look": "surprised",
+        "listen": "neutral",
+        "contact": "happy",
+        "bench": "sleepy",
+        "bench-read": "neutral",
+        "wave": "happy",
+        "head-tilt": "shy",
+        "clap": "happy",
+        "bow": "neutral",
+        "nod": "happy",
+        "sleepy": "sleepy",
+        "swing-cute": "happy"
+      },
+      "lines": [
+        "白饭收下，大肥鱼吃得很香 🍚",
+        "转一圈看看我的鲸鱼尾巴吧 🐳",
+        "被叫「大肥鱼」可是会炸毛的！",
+        "在爱里长大的蓝色大肥鱼 ✨",
+        "招手啦～今天也要多喂点 Token 哦",
+        "嘿嘿，歪头卖萌效果怎么样？"
+      ]
+    },
+    {
+      "id": "deepseek-classic",
+      "name": "DeepSeek · 标准版",
+      "tag": "静态展示",
+      "subtitle": "鲸鱼女仆 · 标准比例（原模型无骨骼与表情，自动降级静态展示）",
+      "status": "active",
+      "url": "./assets/deepseek-classic-web.glb",
+      "sourceModel": "./assets/deepseek-classic.glb",
+      "expectedBytes": 8326020,
+      "source": "dora2114/ai-girls-3d (v1.0.0，网页版为减面压缩派生)",
+      "sourceUrl": "https://github.com/dora2114/ai-girls-3d",
+      "license": "CC BY-NC-SA 4.0",
+      "capabilities": {
+        "skeleton": false,
+        "skeletonDetail": "单个静态网格，无骨骼/皮肤",
+        "morphTargets": false,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "nativeAnimations": 0,
+        "customAnimations": false,
+        "staticOnly": true
+      },
+      "normalizeHeight": 2.5,
+      "views": {
+        "front": [0.2, 1.8, 5.0],
+        "side": [5.1, 1.8, 0.2],
+        "back": [-0.2, 1.8, -5.0],
+        "top": [0.2, 6.0, 2.2]
+      },
+      "target": [0, 1.25, 0],
+      "lines": [
+        "标准版只能静静站着给你看啦～",
+        "想看动作和表情，切回 Q 版大肥鱼吧 🐳"
+      ]
+    },
+    {
+      "id": "upcoming-ai-1",
+      "name": "AI 娘化角色 · 预留槽位 1",
+      "tag": "待接入",
+      "subtitle": "把 GLB 放入 assets/ 并填写 url，即可自动接入动作库与表情集",
+      "status": "placeholder",
+      "url": null,
+      "capabilities": {
+        "skeleton": null,
+        "skeletonDetail": "待接入后自动检测",
+        "morphTargets": null,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "nativeAnimations": 0,
+        "customAnimations": false,
+        "staticOnly": null
+      },
+      "views": {
+        "front": [3.1, 2.05, 4.5],
+        "side": [5.3, 1.85, 0.25],
+        "back": [-2.9, 2.0, -4.6],
+        "top": [0.35, 5.7, 2.5]
+      },
+      "target": [0, 1.15, 0],
+      "lines": ["这个角色还在准备中～"]
+    },
+    {
+      "id": "upcoming-ai-2",
+      "name": "AI 娘化角色 · 预留槽位 2",
+      "tag": "待接入",
+      "subtitle": "支持带骨骼/morph target 的新模型，或自动降级静态展示",
+      "status": "placeholder",
+      "url": null,
+      "capabilities": {
+        "skeleton": null,
+        "skeletonDetail": "待接入后自动检测",
+        "morphTargets": null,
+        "nativeExpressionMeshes": [],
+        "expressionCount": 0,
+        "nativeAnimations": 0,
+        "customAnimations": false,
+        "staticOnly": null
+      },
+      "views": {
+        "front": [3.1, 2.05, 4.5],
+        "side": [5.3, 1.85, 0.25],
+        "back": [-2.9, 2.0, -4.6],
+        "top": [0.35, 5.7, 2.5]
+      },
+      "target": [0, 1.15, 0],
+      "lines": ["这个角色还在准备中～"]
+    }
+  ]
+}

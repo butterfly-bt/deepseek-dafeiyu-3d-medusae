@@ -1,6 +1,6 @@
 # 大肥鱼 3D · 深海动态壁纸 & 可旋转展厅
 
-以 [jpweeks/particulate-medusae](https://github.com/jpweeks/particulate-medusae) 的深海粒子软体艺术架构为蓝本，使用 [PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model](https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model) 发布的真实 Q 版「大肥鱼」GLB 模型（蓝鲸女仆，含多段动画）制作的全屏壁纸站与 3D 展厅，并保留了最初的 2D Verlet 软体粒子模拟版。另保留两个基于标准模型的**失败品**页面，仅作存档对照，不推荐使用。
+以 [jpweeks/particulate-medusae](https://github.com/jpweeks/particulate-medusae) 的深海粒子软体艺术架构为蓝本，使用 [PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model](https://github.com/PekolandBBQ/Deepseek-Dafeiyu-Chibi-3D-Model) 发布的真实 Q 版「大肥鱼」GLB 模型（蓝鲸女仆，含 16 段原生动画与 4 组原生表情网格）制作全屏壁纸站与统一多角色 3D 展厅，并保留了最初的 2D Verlet 软体粒子模拟版。展厅由 `models/registry.json` 驱动，支持切换 Q 版大肥鱼 / 标准版 / 预留 AI 娘化角色槽位；另保留两个**失败品**历史页面，仅作存档对照，不推荐使用。
 
 > 大肥鱼形象源自「溟月」（原型作者：上善无形）及 ZipZipPipe 的女仆鲸鱼娘二创，属社区非官方形象，非 DeepSeek 官方角色。
 
@@ -9,11 +9,31 @@
 | 页面 | 地址（GitHub Pages） | 状态与说明 |
 |---|---|---|
 | **深海动态壁纸站**（根目录入口） | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/ | ✅ 正式版：仿原作 Medusae 的全屏沉浸式艺术页，无面板、控件闲置自动隐藏、缓慢自转、浮尘与光束、点击冒气泡，可一键导出 1080P / 2K / 4K PNG 壁纸 |
-| **Q 版 3D 动画展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/index.html | ✅ 正式版：真实 Q 版 GLB，16 段原生骨骼动画菜单、性能统计、光效与音效开关 |
+| **Q 版 3D 动画展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/index.html | ✅ 正式版：统一多角色架构，23 段动作（16 原生 + 7 自制）、6 种面部表情、正/侧/背三视角自检、壁纸导出与能力标签 |
 | **DeepSeek 标准版展厅** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/deepseek-classic.html | ❌ **失败品（已废弃）**：标准版静态网格无骨骼、无表情，仅作存档对照，页面顶部已标注 |
 | **DeepSeek 迷你动作版** | https://butterfly-bt.github.io/deepseek-dafeiyu-3d-medusae/da-feiyu-3d/deepseek-mini.html | ❌ **失败品（已废弃）**：分区权重重定向存在表情错位与动作撕裂，仅作存档对照，页面顶部已标注 |
 
 ![大肥鱼 3D 展厅](da-feiyu-3d/preview-3d.png)
+
+![六种表情自检](da-feiyu-3d/preview-expressions.png)
+
+### 多角色注册表与能力矩阵
+
+角色、动作库、表情集、台词与机位集中在 `da-feiyu-3d/models/registry.json`，由 `da-feiyu-3d/js/character-engine.js` 统一加载：
+
+| 角色 ID | 骨骼 / 动画 | 表情 | 动作 | 说明 |
+|---|---|---|---|---|
+| `dafeiyu-chibi`（大肥鱼 · Q 版） | 197 节点层级 + 9 套蒙皮 | 6 种（4 组原生表情网格 + 脸部子集） | 16 原生 + 7 自制 = 23 | 完整交互，默认角色 |
+| `deepseek-classic`（DeepSeek · 标准版） | 无（静态网格） | 无 | 无 | 自动降级静态展示，可旋转/缩放/导出壁纸 |
+| `upcoming-ai-1` / `upcoming-ai-2` | 待接入 | 待接入 | 待接入 | 预留槽位，填入 GLB 路径即可自动接入 |
+
+新增 AI 娘化角色：把 GLB 放入 `assets/`，在 `registry.json` 追加条目并填写 `url` / `views` / `clipLabels`；引擎自动检测骨骼、morph target 与动画，无骨骼模型自动降级为静态展示，无需修改页面代码。
+
+### 表情与动作实现要点
+
+- **表情**：优先使用 GLB 自带表情网格（`Smile` / `ClosedEyes` / `Blink` / `SmileBlink`，与脸部完全同几何、同 Head 层级，互斥显示）或 morph target；缺失时复制脸部网格子集并写入完全一致的 `skinIndex` / `skinWeight`，绑定到同一骨架。包含 `neutral / blink / happy / shy / sleepy / surprised`，支持自动眨眼与动作联动。**不使用独立 Plane / CanvasTexture 表情贴片，不使用手写矩阵近似跟随。**
+- **自制动作**：基于原骨架用 `AnimationClip + QuaternionKeyframeTrack` 新增招手、歪头卖萌、拍手、鞠躬、点头、瞌睡、摇摇乐 7 段动作，四元数原生 slerp 插值并施加关节旋转限位；原生动画同样逐帧限位并剔除表情轨道，避免冲突。
+- **无穿模**：贴面元素开启 `depthTest / depthWrite`，沿法线外推 0.005 并按视角法线淡出；手臂 / 裙摆 / 鲸尾 / 头发做限位与自碰撞检查，动态贴地补偿防止穿地台；23 段动作 × 正/侧/背 69 帧自检全部通过（0 碰撞、0 限位违规、控制台 0 报错）。
 
 ### 壁纸站使用技巧
 
@@ -29,13 +49,17 @@ index.html                      # 站点入口（跳转至壁纸站，便于 Git
 da-feiyu-3d/
   wallpaper.html                # 全屏深海动态壁纸站（独立页面）
   index.html                    # 3D 可旋转展厅主页面
-  assets/大肥鱼.glb              # 真实 GLB 模型（24.6 MB，含 12 张贴图 / 9 套蒙皮 / 16 段动画）
+  assets/大肥鱼.glb              # 真实 Q 版 GLB 模型（24.6 MB，含 12 张贴图 / 9 套蒙皮 / 16 段动画 / 4 组表情网格）
+  assets/deepseek-classic-web.glb # 标准版轻量化 GLB（7.94 MB，静态展示用）
+  models/registry.json          # 统一角色注册表（GLB / 动作库 / 表情集 / 台词 / 机位 / 能力标签）
+  js/character-engine.js        # 统一引擎：表情系统、动作库、关节限位、自碰撞与静态降级
   vendor/                       # 本地化 Three.js r183 及 GLTFLoader / OrbitControls / RoomEnvironment
   preview-3d.png                # 展厅正面预览图
   preview-rotated.png           # 拖拽旋转后的预览图
-  deepseek-classic.html         # 【失败品】标准版静态展厅（无骨骼/表情，仅存档）
+  preview-expressions.png       # 6 种表情自检对比图
+  preview-actions.png           # 自制与原生动作姿态对比图
+  deepseek-classic.html         # 【失败品】旧标准版静态展厅（无骨骼/表情，仅存档）
   deepseek-mini.html            # 【失败品】迷你动作版（表情错位/动作撕裂，仅存档）
-  assets/deepseek-classic-web.glb # 【失败品】标准版轻量化 GLB（7.94 MB）
   assets/deepseek-mini-web.glb  # 【失败品】Q 版小型化标准模型（9.12 MB）
   assets/mini-anim.json         # 【失败品】提取的 16 套关节与表情关键帧（1.24 MB）
   preview-classic.png / -back.png / preview-mini.png # 【失败品】存档预览图
@@ -70,13 +94,15 @@ python -m http.server 8765
 | 鼠标左键拖拽 | 360° 旋转模型（OrbitControls） |
 | 滚轮 | 缩放视角 |
 | 点击模型 | 戳一戳：弹跳、台词气泡、气泡音效 |
-| 下拉菜单 | 切换 16 段骨骼动画（idle / walk / read / sleep / fish / pet …） |
-| `R` / `U` / `P` / `O` | 自动旋转 / 浮尘 / 光效 / 音效开关 |
+| 下拉菜单 | 切换角色 / 版本、23 段动作（16 原生 + 7 自制，自制带 ★ 前缀）、6 种表情 |
+| `1`~`4` | 正面 / 侧面 / 背面 / 俯视机位 |
+| `R` / `U` / `P` / `O` / `S` | 自动旋转 / 浮尘 / 光效 / 音效 / 保存 1920×1080 壁纸 |
+| `E` | 循环切换表情 |
 | 「重置视角」 | 恢复初始机位 |
 
 ## 技术要点
 
-- **3D 壁纸站与展厅**：Three.js r183 + GLTFLoader + OrbitControls + RoomEnvironment；真实蒙皮动画与 47 万三角面模型；深海渐变天空盒、光晕地台、柔光浮尘、点击射线拾取与 WebAudio 合成音效；壁纸站支持高分辨率离屏重绘导出 PNG。
+- **3D 壁纸站与统一展厅**：Three.js r183 + GLTFLoader + OrbitControls + RoomEnvironment；真实蒙皮动画与 47 万三角面模型；`models/registry.json` 驱动角色注册表，统一加载 GLB / 动作库 / 表情集 / 台词 / 机位，自动检测骨骼与 morph target 并静态降级；深海渐变天空盒、光晕地台、柔光浮尘、点击射线拾取与 WebAudio 合成音效；壁纸站支持 1080P / 2K / 4K 离屏重绘导出 PNG。
 - **2D 软体模拟（保留版）**：复刻原 `particulate-medusae` 的 Verlet 积分、207 条距离约束、软钉约束、伞盖式节律脉动与上浮、点排斥力、固定步长插值、浮尘粒子与 WebAudio 合成音效；以 Canvas 2D 绘制 Q 版大肥鱼（蓝色渐变长发、呆毛、鲸鱼耳鳍、蓝白女仆装、鲸尾、白饭碗）。
 
 ## 署名与许可
